@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGNAL // LOW-TIDE (1994) — K-LOW ARCHIVAL RELAY TERMINAL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #080a0b;
+      --bg-panel: #0d1011;
+      --bg-elevated: #13181a;
+      --teal: #4bb3c8;
+      --teal-dim: #1f7a8c;
+      --amber: #e06a24;
+      --amber-dim: #9e430f;
+      --green-phosphor: #46e89b;
+      --border-crt: rgba(75, 179, 200, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: #d6e4e7;
+      font-family: 'JetBrains Mono', monospace;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* CRT Scanlines & Subtle Vignette */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.26) 3px,
+        rgba(0, 0, 0, 0.26) 4px
+      );
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.72) 100%);
+      pointer-events: none;
+      z-index: 51;
+    }
+
+    .font-display {
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .crt-panel {
+      background: linear-gradient(180deg, rgba(19, 24, 26, 0.94) 0%, rgba(13, 16, 17, 0.98) 100%);
+      border: 1px solid var(--border-crt);
+      box-shadow: 0 0 24px rgba(31, 122, 140, 0.12), inset 0 0 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .glow-teal {
+      text-shadow: 0 0 8px rgba(75, 179, 200, 0.55);
+    }
+
+    .glow-amber {
+      text-shadow: 0 0 8px rgba(224, 106, 36, 0.6);
+    }
+
+    .glow-green {
+      text-shadow: 0 0 10px rgba(70, 232, 155, 0.65);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].tuner-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #171e21;
+      border: 1px solid rgba(75, 179, 200, 0.35);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    input[type="range"].tuner-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 28px;
+      background: var(--amber);
+      border: 2px solid #f7dcc8;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(224, 106, 36, 0.8);
+    }
+
+    input[type="range"].tuner-slider::-moz-range-thumb {
+      width: 22px;
+      height: 28px;
+      background: var(--amber);
+      border: 2px solid #f7dcc8;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(224, 106, 36, 0.8);
+    }
+
+    /* Combination Wheel Drum */
+    .wheel-drum {
+      background: linear-gradient(180deg, #07090a 0%, #161d20 50%, #07090a 100%);
+      border: 1px solid rgba(75, 179, 200, 0.45);
+      box-shadow: inset 0 6px 10px rgba(0,0,0,0.85), inset 0 -6px 10px rgba(0,0,0,0.85);
+      user-select: none;
+    }
+
+    .wheel-drum.locked-match {
+      border-color: var(--green-phosphor);
+      box-shadow: 0 0 14px rgba(70, 232, 155, 0.25), inset 0 6px 10px rgba(0,0,0,0.85);
+    }
+
+    /* Custom Scrollbar for Console */
+    .terminal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .terminal-scroll::-webkit-scrollbar-track {
+      background: #0a0d0e;
+    }
+    .terminal-scroll::-webkit-scrollbar-thumb {
+      background: #1f7a8c;
+      border-radius: 3px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .pulse-indicator {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes unlockFlash {
+      0% { background-color: rgba(70, 232, 155, 0.35); }
+      100% { background-color: transparent; }
+    }
+    .unlock-flash {
+      animation: unlockFlash 0.9s ease-out;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6">
+
+  <div id="appRoot" class="max-w-7xl mx-auto flex flex-col gap-4 relative z-10">
+
+    <!-- HEADER BAR -->
+    <header class="crt-panel rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#162226] border border-[#4bb3c8]/40 flex items-center justify-center shrink-0">
+          <span class="font-display text-lg font-bold text-[#4bb3c8] glow-teal">K-L</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl md:text-2xl tracking-wider text-[#4bb3c8] glow-teal">
+              K-LOW // RELAY-04 [6185 kHz — ELLIOTT BAY ARCHIVE]
+            </h1>
+            <span class="text-xs px-2 py-0.5 rounded bg-[#182124] border border-[#4bb3c8]/30 text-[#8fb8c2]">
+              REV 1994.11
+            </span>
+          </div>
+          <p class="text-xs text-[#8ea3a8] mt-0.5">
+            SIGNAL // LOW-TIDE (1994) — MAGNETIC &amp; SHORTWAVE RECOVERY INTERFACE
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+        <!-- System Lock Status Badge -->
+        <div id="statusBadge" class="px-3 py-1.5 rounded-lg border border-[#e06a24]/60 bg-[#241309] text-[#e06a24] text-xs font-bold tracking-wider flex items-center gap-2 glow-amber">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-[#e06a24] pulse-indicator"></span>
+          <span id="statusText">LOCKED</span>
+        </div>
+
+        <!-- Master Audio Mute Toggle -->
+        <button id="muteToggleBtn" type="button"
+          class="px-3 py-1.5 rounded-lg border border-[#4bb3c8]/50 bg-[#122024] hover:bg-[#1a2f35] text-[#4bb3c8] text-xs font-bold tracking-wider transition flex items-center gap-2 cursor-pointer">
+          <span id="muteIcon">🔊</span>
+          <span id="muteLabel">AUDIO: READY</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN DASHBOARD GRID -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT COLUMN (7 COLS): SHORTWAVE TUNER + OSCILLOSCOPE + CASSETTE #09 -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+
+        <!-- MODULE 1: SHORTWAVE & CASSETTE #09 MONITOR -->
+        <div class="crt-panel rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#4bb3c8]/20 pb-3">
+            <div>
+              <span class="text-[11px] uppercase tracking-widest text-[#e06a24] font-bold">MODULE 01 // RF &amp; TAPE DECK</span>
+              <h2 class="font-display text-lg sm:text-xl text-[#e6f1f3]">SHORTWAVE CARRIER &amp; CASSETTE #09</h2>
+            </div>
+            <div class="text-right">
+              <div id="signalLockMeter" class="text-xs font-bold px-2.5 py-1 rounded bg-[#141b1d] border border-[#4bb3c8]/30 text-[#8ea3a8]">
+                CARRIER SIGNAL: <span id="signalStrengthVal" class="text-[#e06a24]">12% [NOISE]</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Oscilloscope Canvas -->
+          <div class="relative rounded-lg overflow-hidden border border-[#4bb3c8]/35 bg-[#07090a]">
+            <div class="absolute top-2 left-3 right-3 flex justify-between items-center text-[10px] tracking-wider text-[#4bb3c8]/80 pointer-events-none z-10">
+              <span>SCOPE // CH-A: RF DEMOD + 60Hz HUM</span>
+              <span id="morseLiveIndicator" class="text-[#e06a24] font-bold">MORSE: STANDBY</span>
+            </div>
+            <div id="scopeContainer" class="w-full h-40 sm:h-48">
+              <canvas id="scopeCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="absolute bottom-2 left-3 right-3 flex justify-between items-center text-[10px] text-[#7c949a] pointer-events-none">
+              <span>BAND: 5.80 – 6.50 MHz</span>
+              <span id="scopeStatusOverlay">IDLE — ENGAGE CARRIER OR TAPE REPLAY</span>
+            </div>
+          </div>
+
+          <!-- Frequency Tuner Controls -->
+          <div class="bg-[#0b0e0f] border border-[#4bb3c8]/25 rounded-lg p-3.5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="freqSlider" class="text-xs uppercase tracking-wider text-[#8fb8c2] font-bold">
+                Shortwave VFO Tuning Dial
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="freqReadout" class="font-display text-2xl text-[#4bb3c8] glow-teal">5940 kHz</span>
+                <span id="targetHintTag" class="text-[10px] px-2 py-0.5 rounded bg-[#1c140e] border border-[#e06a24]/40 text-[#e06a24]">
+                  DRIFTING
+                </span>
+              </div>
+            </div>
+
+            <!-- Slider + Fine Tune Steppers -->
+            <div class="flex items-center gap-2.5">
+              <button id="freqDownBtn" type="button" title="Step -5 kHz"
+                class="px-3 py-2 rounded-lg bg-[#141c1f] hover:bg-[#1d292d] border border-[#4bb3c8]/40 text-[#4bb3c8] text-xs font-bold cursor-pointer">
+                -5
+              </button>
+              <input id="freqSlider" type="range" min="5800" max="6500" step="1" value="5940" class="tuner-slider" />
+              <button id="freqUpBtn" type="button" title="Step +5 kHz"
+                class="px-3 py-2 rounded-lg bg-[#141c1f] hover:bg-[#1d292d] border border-[#4bb3c8]/40 text-[#4bb3c8] text-xs font-bold cursor-pointer">
+                +5
+              </button>
+            </div>
+
+            <!-- Scale Ticks -->
+            <div class="flex justify-between text-[10px] text-[#6d848a] px-1">
+              <span>5800</span>
+              <span>6000</span>
+              <span class="text-[#e06a24] font-bold">6185 [CH-06]</span>
+              <span>6350</span>
+              <span>6500 kHz</span>
+            </div>
+          </div>
+
+          <!-- Audio Transport Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Carrier & Static Monitor Button -->
+            <button id="carrierToggleBtn" type="button"
+              class="p-3 rounded-lg border border-[#4bb3c8]/50 bg-[#112025] hover:bg-[#172c33] text-left transition flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-[#4bb3c8] tracking-wide">▶ CARRIER &amp; STATIC MONITOR</div>
+                <div class="text-[11px] text-[#8ea3a8] mt-0.5">60Hz Rainier Hum + 6185 kHz Morse</div>
+              </div>
+              <span id="carrierStateTag" class="text-[10px] px-2 py-1 rounded bg-[#0a1113] border border-[#4bb3c8]/30 text-[#8ea3a8]">
+                OFF
+              </span>
+            </button>
+
+            <!-- Cassette #09 Side B Replay Button -->
+            <button id="tapePlayBtn" type="button"
+              class="p-3 rounded-lg border border-[#e06a24]/55 bg-[#23140b] hover:bg-[#301b0f] text-left transition flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-[#e06a24] tracking-wide">▶ CASSETTE #09 — SIDE B</div>
+                <div class="text-[11px] text-[#b89f91] mt-0.5">15s Tape Replay + 7 Pulse Markers</div>
+              </div>
+              <span id="tapeStateTag" class="text-[10px] px-2 py-1 rounded bg-[#140b06] border border-[#e06a24]/30 text-[#e06a24]">
+                READY
+              </span>
+            </button>
+          </div>
+
+          <!-- Cassette #09 Live Pulse & Visual Transcript Box -->
+          <div id="tapeMonitorBox" class="rounded-lg bg-[#090c0d] border border-[#e06a24]/35 p-3 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#e06a24]">
+                TAPE DECK // SIDE B PULSE COUNTER
+              </span>
+              <div id="pulsePips" class="flex items-center gap-1.5">
+                <span data-pip="1" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">01</span>
+                <span data-pip="2" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">02</span>
+                <span data-pip="3" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">03</span>
+                <span data-pip="4" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">04</span>
+                <span data-pip="5" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">05</span>
+                <span data-pip="6" class="w-5 h-5 rounded text-[10px] flex items-center justify-center border border-[#4bb3c8]/30 text-[#6d848a]">06</span>
+                <span data-pip="7" class="w-6 h-5 rounded text-[10px] font-bold flex items-center justify-center border border-[#e06a24]/50 text-[#e06a24]">07</span>
+              </div>
+            </div>
+            <p id="tapeTranscriptText" class="text-xs text-[#9cb0b5] italic leading-relaxed">
+              [TAPE STANDBY] Press "CASSETTE #09 — SIDE B" to play magnetic pulse sequence and voice log.
+            </p>
+          </div>
+        </div>
+
+        <!-- MODULE 3: INTERACTIVE K-LOW COMMAND-LINE TERMINAL -->
+        <div class="crt-panel rounded-xl p-4 sm:p-5 flex flex-col gap-3 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#4bb3c8]/20 pb-2.5">
+            <div>
+              <span class="text-[11px] uppercase tracking-widest text-[#4bb3c8] font-bold">MODULE 03 // ARCHIVE SHELL</span>
+              <h2 class="font-display text-lg sm:text-xl text-[#e6f1f3]">K-LOW COMMAND CONSOLE</h2>
+            </div>
+            <!-- Quick Command Chips -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-cmd="HELP" class="cmd-chip px-2.5 py-1 rounded text-[11px] bg-[#131d20] hover:bg-[#1c2b30] border border-[#4bb3c8]/35 text-[#4bb3c8] cursor-pointer">HELP</button>
+              <button type="button" data-cmd="STATUS" class="cmd-chip px-2.5 py-1 rounded text-[11px] bg-[#131d20] hover:bg-[#1c2b30] border border-[#4bb3c8]/35 text-[#4bb3c8] cursor-pointer">STATUS</button>
+              <button type="button" data-cmd="SCAN 6185" class="cmd-chip px-2.5 py-1 rounded text-[11px] bg-[#131d20] hover:bg-[#1c2b30] border border-[#4bb3c8]/35 text-[#4bb3c8] cursor-pointer">SCAN 6185</button>
+              <button type="button" data-cmd="A1Z26" class="cmd-chip px-2.5 py-1 rounded text-[11px] bg-[#131d20] hover:bg-[#1c2b30] border border-[#4bb3c8]/35 text-[#4bb3c8] cursor-pointer">A1Z26</button>
+              <button type="button" data-cmd="HINT" class="cmd-chip px-2.5 py-1 rounded text-[11px] bg-[#21140c] hover:bg-[#2f1c11] border border-[#e06a24]/45 text-[#e06a24] cursor-pointer">HINT</button>
+            </div>
+          </div>
+
+          <!-- Terminal Output Log -->
+          <div id="terminalOutput" class="terminal-scroll h-56 sm:h-64 overflow-y-auto rounded-lg bg-[#07090a] border border-[#4bb3c8]/25 p-3 text-xs leading-relaxed flex flex-col gap-1.5">
+          </div>
+
+          <!-- Command Input Line -->
+          <form id="terminalForm" class="flex items-center gap-2 bg-[#090c0d] border border-[#4bb3c8]/40 rounded-lg px-3 py-2">
+            <span class="text-[#4bb3c8] font-bold text-xs select-none">K-LOW&gt;</span>
+            <input id="terminalInput" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Enter command (e.g., HELP, SCAN 6185, DECODE .- -.. -.., HINT)..."
+              class="w-full bg-transparent text-[#e6f1f3] text-xs focus:outline-none placeholder-[#566b70]" />
+            <button type="submit"
+              class="px-3 py-1 rounded bg-[#1f7a8c] hover:bg-[#2893a8] text-white text-xs font-bold tracking-wider cursor-pointer shrink-0">
+              EXEC
+            </button>
+          </form>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN (5 COLS): 3-WHEEL RESONANCE LOCK + DECRYPTED MASTER REEL -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- MODULE 2: 3-WHEEL RESONANCE COMBINATION LOCK -->
+        <div id="lockModulePanel" class="crt-panel rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="border-b border-[#4bb3c8]/20 pb-3">
+            <span class="text-[11px] uppercase tracking-widest text-[#e06a24] font-bold">MODULE 02 // MECHANICAL RELAY</span>
+            <h2 class="font-display text-lg sm:text-xl text-[#e6f1f3]">3-WHEEL RESONANCE LOCK</h2>
+            <p class="text-xs text-[#8ea3a8] mt-1">
+              Set the 3-part sequence derived from Cards 01–06 &amp; Keys A–B (00–26 / A1Z26).
+            </p>
+          </div>
+
+          <!-- Three Tactile Rotary Wheels -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <!-- Wheel 1 -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[10px] tracking-widest text-[#8fb8c2] font-bold">REEL I</span>
+              <button type="button" data-wheel="0" data-dir="1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▲
+              </button>
+              <div id="wheelDisplay0" data-wheel-scroll="0"
+                class="wheel-drum w-full py-4 rounded-lg flex flex-col items-center justify-center cursor-ns-resize">
+                <span class="wheel-num font-display text-3xl sm:text-4xl font-bold text-[#e6f1f3]">00</span>
+                <span class="wheel-let text-xs font-bold text-[#e06a24] mt-0.5">[ - ]</span>
+              </div>
+              <button type="button" data-wheel="0" data-dir="-1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▼
+              </button>
+            </div>
+
+            <!-- Wheel 2 -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[10px] tracking-widest text-[#8fb8c2] font-bold">REEL II</span>
+              <button type="button" data-wheel="1" data-dir="1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▲
+              </button>
+              <div id="wheelDisplay1" data-wheel-scroll="1"
+                class="wheel-drum w-full py-4 rounded-lg flex flex-col items-center justify-center cursor-ns-resize">
+                <span class="wheel-num font-display text-3xl sm:text-4xl font-bold text-[#e6f1f3]">00</span>
+                <span class="wheel-let text-xs font-bold text-[#e06a24] mt-0.5">[ - ]</span>
+              </div>
+              <button type="button" data-wheel="1" data-dir="-1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▼
+              </button>
+            </div>
+
+            <!-- Wheel 3 -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[10px] tracking-widest text-[#8fb8c2] font-bold">REEL III</span>
+              <button type="button" data-wheel="2" data-dir="1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▲
+              </button>
+              <div id="wheelDisplay2" data-wheel-scroll="2"
+                class="wheel-drum w-full py-4 rounded-lg flex flex-col items-center justify-center cursor-ns-resize">
+                <span class="wheel-num font-display text-3xl sm:text-4xl font-bold text-[#e6f1f3]">00</span>
+                <span class="wheel-let text-xs font-bold text-[#e06a24] mt-0.5">[ - ]</span>
+              </div>
+              <button type="button" data-wheel="2" data-dir="-1"
+                class="wheel-btn w-full py-2 rounded-lg bg-[#141c1f] hover:bg-[#1e2a2f] border border-[#4bb3c8]/40 text-[#4bb3c8] font-bold text-sm cursor-pointer">
+                ▼
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Latin Confirmation Phrase (Card-03 Motto) -->
+          <div class="bg-[#0b0e0f] border border-[#4bb3c8]/25 rounded-lg p-3 flex flex-col gap-1.5">
+            <div class="flex justify-between items-center">
+              <label for="mottoInput" class="text-[11px] uppercase tracking-wider text-[#8fb8c2] font-bold">
+                Tuning Fork Confirmation Motto (Optional)
+              </label>
+              <span class="text-[10px] text-[#6d848a]">CARD-03</span>
+            </div>
+            <input id="mottoInput" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Enter Latin motto for Deep Archive clearance..."
+              class="w-full rounded bg-[#07090a] border border-[#4bb3c8]/30 px-3 py-2 text-xs text-[#e6f1f3] uppercase tracking-wider focus:outline-none focus:border-[#e06a24]" />
+          </div>
+
+          <!-- Engage Lock Action -->
+          <button id="engageLockBtn" type="button"
+            class="w-full py-3.5 px-4 rounded-lg bg-[#c85a17] hover:bg-[#e06a24] text-white font-display text-base sm:text-lg tracking-widest font-bold shadow-lg shadow-[#c85a17]/25 transition cursor-pointer">
+            ENGAGE RELAY LOCK
+          </button>
+
+          <!-- Feedback Message Box (Replaces any alert) -->
+          <div id="lockFeedbackBox" class="hidden rounded-lg p-3 text-xs border"></div>
+        </div>
+
+        <!-- DECRYPTED MASTER REEL #00 DOSSIER (LOCKED PLACEHOLDER -> FULL REVEAL) -->
+        <div id="masterReelPanel" class="crt-panel rounded-xl p-4 sm:p-5 flex flex-col gap-3 flex-1">
+          <div class="flex items-center justify-between border-b border-[#4bb3c8]/20 pb-2.5">
+            <div>
+              <span class="text-[11px] uppercase tracking-widest text-[#8ea3a8] font-bold">ARCHIVAL VAULT // REEL #00</span>
+              <h2 class="font-display text-lg sm:text-xl text-[#e6f1f3]">THE LOW-TIDE INDEX</h2>
+            </div>
+            <span id="vaultSealBadge" class="text-[10px] px-2.5 py-1 rounded bg-[#1b120c] border border-[#e06a24]/40 text-[#e06a24] font-bold">
+              ENCRYPTED
+            </span>
+          </div>
+
+          <!-- Locked Placeholder State -->
+          <div id="vaultLockedView" class="flex-1 flex flex-col items-center justify-center text-center p-4 rounded-lg bg-[#080a0b] border border-dashed border-[#4bb3c8]/25 gap-2.5">
+            <div class="w-12 h-12 rounded-full border border-[#e06a24]/40 bg-[#1a100a] flex items-center justify-center text-[#e06a24] text-lg font-bold">
+              #00
+            </div>
+            <p class="text-xs text-[#8ea3a8] max-w-xs leading-relaxed">
+              Master Reel #00 metadata, 1994 Puget Sound relay coordinates, and final tape transcript are sealed behind the 3-Wheel Resonance Lock.
+            </p>
+            <div class="text-[11px] text-[#5e7378]">
+              AWAITING COMBINATION: [ ?? - ?? - ?? ]
+            </div>
+          </div>
+
+          <!-- Unlocked Dossier State -->
+          <div id="vaultUnlockedView" class="hidden flex-col gap-3 text-xs leading-relaxed">
+            <div class="p-3 rounded-lg bg-[#0d1f19] border border-[#46e89b]/50 text-[#46e89b]">
+              <div class="font-bold tracking-wider">✓ CLEARANCE ACCEPTED — MASTER REEL #00 RESTORED</div>
+              <div class="text-[11px] text-[#9de8c4] mt-0.5">
+                ARCHIVE TIMESTAMP: NOV 14, 1994 // 04:12:09 PST // RELAY: CASCADE FOOTHILLS
+              </div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-[#090d0e] border border-[#4bb3c8]/30 flex flex-col gap-2">
+              <div class="flex justify-between text-[11px] text-[#4bb3c8] font-bold border-b border-[#4bb3c8]/20 pb-1">
+                <span>TRANSMISSION COORDINATES</span>
+                <span>47.6062° N, 122.3425° W</span>
+              </div>
+              <p class="text-[#d6e4e7]">
+                <strong>LOG TRANSCRIPT (REEL #00):</strong> "If you're hearing this on 6185, the cleanup crew missed the sub-basement vault at Pier 66. All six master reels of <em>The Static Choir</em> were dubbed onto Type II chrome cassettes before the transmitter went dark. Don't trust the official FCC log—the hum in the rain isn't interference. It's a carrier."
+              </p>
+              <button id="playMasterChordBtn" type="button"
+                class="mt-1 py-2 px-3 rounded bg-[#132b24] hover:bg-[#1a3b31] border border-[#46e89b]/50 text-[#46e89b] font-bold text-xs tracking-wider cursor-pointer transition">
+                ♪ PLAY MASTER REEL HARMONIC CHORD (440 Hz)
+              </button>
+            </div>
+
+            <!-- Bonus Deep Archive Section (Unlocked with AUDI TACITUM) -->
+            <div id="deepArchiveBox" class="hidden p-3 rounded-lg bg-[#1d140c] border border-[#e06a24]/60 text-[#f2cbb3]">
+              <div class="font-bold text-[#e06a24] tracking-wider mb-1">
+                ★ DEEP ARCHIVE EPILOGUE [AUDI TACITUM VERIFIED]
+              </div>
+              <p class="text-[11px] leading-relaxed">
+                <strong>SECONDARY CACHE LOCATED:</strong> Box 44, North Canal Underpass Pillar. The notched A-440 fork resonates at 438.5 Hz—the exact beat frequency needed to strip the sub-audible watermark from Reels 01 through 06. <em>End of prototype transmission.</em>
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // STATE & CONSTANTS
+      // =========================================================================
+      const TARGET_FREQ = 6185;
+      const TARGET_COMBO = [19, 7, 23];
+      const TARGET_MOTTO = "AUDI TACITUM";
+
+      const state = {
+        freq: 5940,
+        wheels: [0, 0, 0],
+        isMuted: false,
+        carrierPlaying: false,
+        tapePlaying: false,
+        unlocked: false,
+        deepUnlocked: false,
+        morseCharDisplay: "STANDBY",
+        tapePulseActive: 0
+      };
+
+      // =========================================================================
+      // WEB AUDIO API ENGINE (ZERO EXTERNAL FILES)
+      // =========================================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let carrierNodes = null;
+      let morseTimer = null;
+      let tapeTimers = [];
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = state.isMuted ? 0 : 0.75;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          updateMuteUI();
+          return true;
+        } catch (err) {
+          console.warn("Web Audio unavailable:", err);
+          return false;
+        }
+      }
+
+      function updateMuteUI() {
+        const icon = document.getElementById("muteIcon");
+        const label = document.getElementById("muteLabel");
+        if (state.isMuted) {
+          icon.textContent = "🔇";
+          label.textContent = "AUDIO: MUTED";
+        } else if (audioCtx) {
+          icon.textContent = "🔊";
+          label.textContent = "AUDIO: ACTIVE";
+        } else {
+          icon.textContent = "🔊";
+          label.textContent = "AUDIO: READY";
+        }
+      }
+
+      // Mechanical click / detent sound
+      function playClickSound(freq = 900, duration = 0.025, vol = 0.14) {
+        if (state.isMuted || !ensureAudioContext()) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      // Error Buzz
+      function playErrorBuzz() {
+        if (state.isMuted || !ensureAudioContext()) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.linearRampToValueAtTime(85, now + 0.28);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+
+      // Master Reel Harmonic Unlock Chime (440 Hz A-major/ninth broadcast chord)
+      function playMasterChord() {
+        if (state.isMuted || !ensureAudioContext()) return;
+        const now = audioCtx.currentTime;
+        const freqs = [220, 440, 554.37, 659.25, 880]; // A3, A4, C#5, E5, A5
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(f, now + idx * 0.06);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+          gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.06 + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + 2.25);
+        });
+      }
+
+      // Create pink/white noise buffer for radio static & tape hiss
+      function createNoiseBuffer(seconds = 2) {
+        const bufferSize = audioCtx.sampleRate * seconds;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.18;
+        }
+        return buffer;
+      }
+
+      // =========================================================================
+      // CARRIER & STATIC MONITOR (6185 kHz + MORSE "ADD")
+      // =========================================================================
+      function getProximityFactor() {
+        const diff = Math.abs(state.freq - TARGET_FREQ);
+        // 1.0 when exact (diff = 0), drops to 0.0 beyond 60 kHz away
+        return Math.max(0, 1 - diff / 60);
+      }
+
+      function updateCarrierMix() {
+        if (!carrierNodes || !audioCtx) return;
+        const prox = getProximityFactor();
+        const now = audioCtx.currentTime;
+        // Static drops as we lock onto 6185 kHz; 440Hz harmonic & Morse rise
+        carrierNodes.staticGain.gain.setTargetAtTime(0.22 * (1 - prox * 0.78), now, 0.05);
+        carrierNodes.toneGain.gain.setTargetAtTime(0.005 + prox * 0.085, now, 0.05);
+        carrierNodes.humGain.gain.setTargetAtTime(0.08 + prox * 0.05, now, 0.05);
+        // Slight pitch detune when off-frequency
+        const detuneHz = (state.freq - TARGET_FREQ) * 1.4;
+        carrierNodes.toneOsc.frequency.setTargetAtTime(440 + detuneHz, now, 0.05);
+      }
+
+      function startCarrierMonitor() {
+        if (!ensureAudioContext()) return;
+        stopCarrierMonitor();
+
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = createNoiseBuffer(3);
+        noiseSource.loop = true;
+
+        const bandpass = audioCtx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.value = 1400;
+        bandpass.Q.value = 0.85;
+
+        const staticGain = audioCtx.createGain();
+        staticGain.gain.value = 0.18;
+
+        // 60Hz Rainier Hum
+        const humOsc = audioCtx.createOscillator();
+        humOsc.type = "sine";
+        humOsc.frequency.value = 60;
+        const humGain = audioCtx.createGain();
+        humGain.gain.value = 0.09;
+
+        // 440Hz Tuning Fork Carrier Harmonic
+        const toneOsc = audioCtx.createOscillator();
+        toneOsc.type = "sine";
+        toneOsc.frequency.value = 440;
+        const toneGain = audioCtx.createGain();
+        toneGain.gain.value = 0.01;
+
+        noiseSource.connect(bandpass);
+        bandpass.connect(staticGain);
+        staticGain.connect(masterGain);
+
+        humOsc.connect(humGain);
+        humGain.connect(masterGain);
+
+        toneOsc.connect(toneGain);
+        toneGain.connect(masterGain);
+
+        noiseSource.start();
+        humOsc.start();
+        toneOsc.start();
+
+        carrierNodes = { noiseSource, humOsc, toneOsc, staticGain, humGain, toneGain };
+        state.carrierPlaying = true;
+        updateCarrierMix();
+
+        // Start rhythmic Morse loop: A (.-) D (-..) D (-..) = ADD
+        const morseSequence = [
+          { sym: "A [.-]", dur: 120, on: true }, { sym: "A [.-]", dur: 120, on: false },
+          { sym: "A [.-]", dur: 340, on: true }, { sym: "A [.-]", dur: 360, on: false },
+          { sym: "D [-..]", dur: 340, on: true }, { sym: "D [-..]", dur: 120, on: false },
+          { sym: "D [-..]", dur: 120, on: true }, { sym: "D [-..]", dur: 120, on: false },
+          { sym: "D [-..]", dur: 120, on: true }, { sym: "D [-..]", dur: 360, on: false },
+          { sym: "D [-..]", dur: 340, on: true }, { sym: "D [-..]", dur: 120, on: false },
+          { sym: "D [-..]", dur: 120, on: true }, { sym: "D [-..]", dur: 120, on: false },
+          { sym: "D [-..]", dur: 120, on: true }, { sym: "GAP", dur: 950, on: false }
+        ];
+
+        let stepIdx = 0;
+        function runMorseStep() {
+          if (!state.carrierPlaying) return;
+          const step = morseSequence[stepIdx];
+          const prox = getProximityFactor();
+          const morseEl = document.getElementById("morseLiveIndicator");
+
+          if (prox > 0.65) {
+            state.morseCharDisplay = step.sym;
+            morseEl.textContent = step.on ? `MORSE LOCK: ${step.sym}` : "MORSE LOCK: .- / -.. / -..";
+            morseEl.className = "text-[#46e89b] font-bold";
+          } else {
+            morseEl.textContent = "MORSE: WEAK / OFF-FREQ";
+            morseEl.className = "text-[#e06a24] font-bold";
+          }
+
+          if (step.on && prox > 0.25 && !state.isMuted) {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = 780;
+            const vol = prox * 0.14;
+            const now = audioCtx.currentTime;
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(vol, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + step.dur / 1000);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + step.dur / 1000 + 0.02);
+          }
+
+          stepIdx = (stepIdx + 1) % morseSequence.length;
+          morseTimer = setTimeout(runMorseStep, step.dur);
+        }
+        runMorseStep();
+
+        document.getElementById("carrierStateTag").textContent = "LIVE";
+        document.getElementById("carrierStateTag").className = "text-[10px] px-2 py-1 rounded bg-[#102921] border border-[#46e89b]/50 text-[#46e89b] font-bold";
+        document.getElementById("scopeStatusOverlay").textContent = "MONITORING RF CARRIER — TUNE TO 6185 kHz";
+      }
+
+      function stopCarrierMonitor() {
+        state.carrierPlaying = false;
+        if (morseTimer) {
+          clearTimeout(morseTimer);
+          morseTimer = null;
+        }
+        if (carrierNodes) {
+          try {
+            carrierNodes.noiseSource.stop();
+            carrierNodes.humOsc.stop();
+            carrierNodes.toneOsc.stop();
+          } catch (_) {}
+          carrierNodes = null;
+        }
+        document.getElementById("carrierStateTag").textContent = "OFF";
+        document.getElementById("carrierStateTag").className = "text-[10px] px-2 py-1 rounded bg-[#0a1113] border border-[#4bb3c8]/30 text-[#8ea3a8]";
+        document.getElementById("morseLiveIndicator").textContent = "MORSE: STANDBY";
+        document.getElementById("morseLiveIndicator").className = "text-[#e06a24] font-bold";
+        if (!state.tapePlaying) {
+          document.getElementById("scopeStatusOverlay").textContent = "IDLE — ENGAGE CARRIER OR TAPE REPLAY";
+        }
+      }
+
+      // =========================================================================
+      // CASSETTE #09 — SIDE B 15-SECOND REPLAY + 7 PULSE MARKERS
+      // =========================================================================
+      function stopTapeReplay() {
+        state.tapePlaying = false;
+        state.tapePulseActive = 0;
+        tapeTimers.forEach((t) => clearTimeout(t));
+        tapeTimers = [];
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        document.querySelectorAll("#pulsePips span").forEach((el) => {
+          el.classList.remove("bg-[#e06a24]", "text-white", "bg-[#4bb3c8]", "text-black");
+        });
+        document.getElementById("tapeStateTag").textContent = "READY";
+        if (!state.carrierPlaying) {
+          document.getElementById("scopeStatusOverlay").textContent = "IDLE — ENGAGE CARRIER OR TAPE REPLAY";
+        }
+      }
+
+      function playCassetteSideB() {
+        if (!ensureAudioContext()) return;
+        if (state.tapePlaying) {
+          stopTapeReplay();
+          return;
+        }
+
+        state.tapePlaying = true;
+        document.getElementById("tapeStateTag").textContent = "PLAYING";
+        document.getElementById("scopeStatusOverlay").textContent = "PLAYING CASSETTE #09 [SIDE B — 15.0s]";
+
+        const transcriptText = "Side B, mark seven... drop the first, keep the second, step forward by twelve. Cipher key: STATIC.";
+        const transcriptEl = document.getElementById("tapeTranscriptText");
+        transcriptEl.textContent = `"${transcriptText}"`;
+        transcriptEl.className = "text-xs text-[#e6f1f3] font-medium leading-relaxed";
+
+        // 15-second subtle tape hiss bed
+        const hissSrc = audioCtx.createBufferSource();
+        hissSrc.buffer = createNoiseBuffer(3);
+        hissSrc.loop = true;
+        const hissFilter = audioCtx.createBiquadFilter();
+        hissFilter.type = "highpass";
+        hissFilter.frequency.value = 2400;
+        const hissGain = audioCtx.createGain();
+        hissGain.gain.value = 0.05;
+        hissSrc.connect(hissFilter);
+        hissFilter.connect(hissGain);
+        hissGain.connect(masterGain);
+        hissSrc.start();
+
+        const stopHissTimer = setTimeout(() => {
+          try { hissSrc.stop(); } catch (_) {}
+        }, 15000);
+        tapeTimers.push(stopHissTimer);
+
+        // 7 distinct magnetic tone bursts across the first 5.6 seconds (Pulse #07 emphasized)
+        for (let i = 1; i <= 7; i++) {
+          const delayMs = i * 720;
+          const t = setTimeout(() => {
+            if (!state.tapePlaying) return;
+            state.tapePulseActive = i;
+            const pipEl = document.querySelector(`#pulsePips span[data-pip="${i}"]`);
+            if (pipEl) {
+              pipEl.classList.add(i === 7 ? "bg-[#e06a24]" : "bg-[#4bb3c8]", i === 7 ? "text-white" : "text-black");
+            }
+
+            if (!state.isMuted) {
+              const osc = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              osc.type = i === 7 ? "triangle" : "sine";
+              osc.frequency.value = i === 7 ? 880 : 520;
+              const now = audioCtx.currentTime;
+              const dur = i === 7 ? 0.45 : 0.16;
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(i === 7 ? 0.22 : 0.12, now + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+              osc.connect(g);
+              g.connect(masterGain);
+              osc.start(now);
+              osc.stop(now + dur + 0.02);
+            }
+          }, delayMs);
+          tapeTimers.push(t);
+        }
+
+        // Spoken voice log via Web Speech API starting at 5.8s
+        const speechTimer = setTimeout(() => {
+          if (!state.tapePlaying || state.isMuted) return;
+          if ("speechSynthesis" in window) {
+            try {
+              const utter = new SpeechSynthesisUtterance(transcriptText);
+              utter.rate = 0.92;
+              utter.pitch = 0.85;
+              window.speechSynthesis.speak(utter);
+            } catch (_) {}
+          }
+        }, 5800);
+        tapeTimers.push(speechTimer);
+
+        // End at 15 seconds
+        const endTimer = setTimeout(() => {
+          stopTapeReplay();
+          appendTerminalLine("SYSTEM", "Cassette #09 Side B playback complete. Pulse #07 flagged.");
+        }, 15000);
+        tapeTimers.push(endTimer);
+      }
+
+      // =========================================================================
+      // REAL-TIME OSCILLOSCOPE / SPECTRUM VISUALIZER
+      // =========================================================================
+      const canvas = document.getElementById("scopeCanvas");
+      const ctx = canvas.getContext("2d");
+      let phase = 0;
+
+      function resizeCanvas() {
+        const container = document.getElementById("scopeContainer");
+        if (!container) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = container.clientWidth * dpr;
+        canvas.height = container.clientHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderScope() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        ctx.clearRect(0, 0, width, height);
+
+        // Background grid lines
+        ctx.strokeStyle = "rgba(75, 179, 200, 0.12)";
+        ctx.lineWidth = 1;
+        const gridCols = 10;
+        const gridRows = 4;
+        for (let c = 1; c < gridCols; c++) {
+          const x = (width / gridCols) * c;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let r = 1; r < gridRows; r++) {
+          const y = (height / gridRows) * r;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // Center baseline
+        ctx.strokeStyle = "rgba(224, 106, 36, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(0, height / 2);
+        ctx.lineTo(width, height / 2);
+        ctx.stroke();
+
+        const prox = getProximityFactor();
+        const isActive = state.carrierPlaying || state.tapePlaying;
+
+        // Primary Waveform
+        ctx.beginPath();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = prox > 0.85 ? "#46e89b" : (state.tapePlaying ? "#e06a24" : "#4bb3c8");
+
+        for (let x = 0; x < width; x++) {
+          const normX = x / width;
+          let y = height / 2;
+
+          if (!isActive) {
+            // Low idle baseline hum
+            y += Math.sin(normX * 14 + phase) * 3 + (Math.random() - 0.5) * 2;
+          } else if (state.tapePlaying) {
+            // Tape magnetic burst wave
+            const burstAmp = state.tapePulseActive === 7 ? 38 : (state.tapePulseActive > 0 ? 22 : 10);
+            y += Math.sin(normX * 26 + phase * 1.8) * burstAmp * Math.sin(normX * Math.PI);
+            y += (Math.random() - 0.5) * 6;
+          } else {
+            // Carrier monitor: noisy when off-freq, clean 440Hz + 60Hz harmonic at 6185 kHz
+            const noiseAmp = (1 - prox * 0.88) * 32;
+            const cleanAmp = 8 + prox * 34;
+            const harmonic = Math.sin(normX * 24 + phase * 1.5) * cleanAmp
+                           + Math.sin(normX * 6 + phase * 0.4) * (cleanAmp * 0.35);
+            const staticNoise = (Math.random() - 0.5) * noiseAmp;
+            y += harmonic + staticNoise;
+          }
+
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        phase += 0.14;
+        requestAnimationFrame(renderScope);
+      }
+
+      // =========================================================================
+      // FREQUENCY TUNING UI & HELPERS
+      // =========================================================================
+      function setFrequency(val) {
+        const clamped = Math.max(5800, Math.min(6500, Number(val)));
+        state.freq = clamped;
+        document.getElementById("freqSlider").value = clamped;
+        document.getElementById("freqReadout").textContent = `${clamped} kHz`;
+
+        const prox = getProximityFactor();
+        const pct = Math.round(12 + prox * 88);
+        const strengthEl = document.getElementById("signalStrengthVal");
+        const tagEl = document.getElementById("targetHintTag");
+
+        if (clamped === TARGET_FREQ) {
+          strengthEl.textContent = "100% [LOCKED]";
+          strengthEl.className = "text-[#46e89b]";
+          tagEl.textContent = "CARRIER LOCK";
+          tagEl.className = "text-[10px] px-2 py-0.5 rounded bg-[#0e261d] border border-[#46e89b]/50 text-[#46e89b] font-bold";
+        } else if (prox > 0.6) {
+          strengthEl.textContent = `${pct}% [NEAR]`;
+          strengthEl.className = "text-[#4bb3c8]";
+          tagEl.textContent = "CONVERGING";
+          tagEl.className = "text-[10px] px-2 py-0.5 rounded bg-[#112429] border border-[#4bb3c8]/40 text-[#4bb3c8]";
+        } else {
+          strengthEl.textContent = `${pct}% [NOISE]`;
+          strengthEl.className = "text-[#e06a24]";
+          tagEl.textContent = "DRIFTING";
+          tagEl.className = "text-[10px] px-2 py-0.5 rounded bg-[#1c140e] border border-[#e06a24]/40 text-[#e06a24]";
+        }
+
+        updateCarrierMix();
+      }
+
+      // =========================================================================
+      // 3-WHEEL RESONANCE LOCK (00-26 + A1Z26)
+      // =========================================================================
+      function numToA1Z26(n) {
+        if (n <= 0 || n > 26) return "-";
+        return String.fromCharCode(64 + n);
+      }
+
+      function renderWheels() {
+        state.wheels.forEach((val, idx) => {
+          const drum = document.getElementById(`wheelDisplay${idx}`);
+          const numSpan = drum.querySelector(".wheel-num");
+          const letSpan = drum.querySelector(".wheel-let");
+          numSpan.textContent = String(val).padStart(2, "0");
+          letSpan.textContent = `[ ${numToA1Z26(val)} ]`;
+
+          if (state.unlocked) {
+            drum.classList.add("locked-match");
+          } else {
+            drum.classList.remove("locked-match");
+          }
+        });
+      }
+
+      function stepWheel(idx, delta) {
+        const next = (state.wheels[idx] + delta + 27) % 27;
+        state.wheels[idx] = next;
+        playClickSound(760 + next * 12, 0.022, 0.14);
+        renderWheels();
+      }
+
+      function attemptUnlock() {
+        ensureAudioContext();
+        const feedbackBox = document.getElementById("lockFeedbackBox");
+        const mottoVal = document.getElementById("mottoInput").value.trim().toUpperCase();
+        const isComboMatch =
+          state.wheels[0] === TARGET_COMBO[0] &&
+          state.wheels[1] === TARGET_COMBO[1] &&
+          state.wheels[2] === TARGET_COMBO[2];
+        const isMottoMatch = mottoVal === TARGET_MOTTO;
+
+        if (!isComboMatch) {
+          playErrorBuzz();
+          feedbackBox.className = "rounded-lg p-3 text-xs border border-[#e06a24]/60 bg-[#241108] text-[#e06a24] block";
+          feedbackBox.textContent = `RELAY REJECTED: Sequence [${state.wheels.map((n) => String(n).padStart(2, "0")).join(" - ")}] does not resonate with Master Reel #00.`;
+          appendTerminalLine("WARN", `Lock attempt failed with sequence ${state.wheels.map((n) => String(n).padStart(2, "0")).join("-")}.`);
+          return;
+        }
+
+        // Valid 19-07-23 Unlock!
+        state.unlocked = true;
+        if (isMottoMatch) {
+          state.deepUnlocked = true;
+        }
+
+        playMasterChord();
+        renderWheels();
+
+        // Update Header Status Badge
+        const badge = document.getElementById("statusBadge");
+        const dot = document.getElementById("statusDot");
+        const statusText = document.getElementById("statusText");
+        badge.className = "px-3 py-1.5 rounded-lg border border-[#46e89b]/70 bg-[#0d241b] text-[#46e89b] text-xs font-bold tracking-wider flex items-center gap-2 glow-green";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-[#46e89b]";
+        statusText.textContent = "MASTER REEL UNLOCKED";
+
+        // Update Vault Panel
+        document.getElementById("vaultLockedView").classList.add("hidden");
+        const unlockedView = document.getElementById("vaultUnlockedView");
+        unlockedView.classList.remove("hidden");
+        unlockedView.classList.add("flex");
+
+        const sealBadge = document.getElementById("vaultSealBadge");
+        sealBadge.textContent = state.deepUnlocked ? "FULL CLEARANCE" : "DECRYPTED";
+        sealBadge.className = "text-[10px] px-2.5 py-1 rounded bg-[#0d241b] border border-[#46e89b]/50 text-[#46e89b] font-bold";
+
+        if (state.deepUnlocked) {
+          document.getElementById("deepArchiveBox").classList.remove("hidden");
+        }
+
+        // Flash CRT effect
+        const appRoot = document.getElementById("appRoot");
+        appRoot.classList.remove("unlock-flash");
+        void appRoot.offsetWidth;
+        appRoot.classList.add("unlock-flash");
+
+        feedbackBox.className = "rounded-lg p-3 text-xs border border-[#46e89b]/60 bg-[#0d241b] text-[#46e89b] block";
+        feedbackBox.textContent = state.deepUnlocked
+          ? "FULL CLEARANCE GRANTED: Sequence 19-07-23 (S-G-W) + Motto 'AUDI TACITUM' verified. Deep Archive Epilogue unlocked."
+          : "MASTER REEL #00 UNLOCKED: Sequence 19-07-23 (S-G-W) verified. Enter Card-03 motto 'AUDI TACITUM' and re-engage for Deep Archive Epilogue.";
+
+        appendTerminalLine("SUCCESS", "RESONANCE LOCK 19-07-23 (S-G-W) ENGAGED. Master Reel #00 decrypted.");
+        if (state.deepUnlocked) {
+          appendTerminalLine("SUCCESS", "MOTTO 'AUDI TACITUM' VERIFIED. Secondary North Canal cache coordinates restored.");
+        }
+      }
+
+      // =========================================================================
+      // INTERACTIVE K-LOW COMMAND-LINE TERMINAL
+      // =========================================================================
+      const terminalOutput = document.getElementById("terminalOutput");
+
+      function appendTerminalLine(tag, text) {
+        const line = document.createElement("div");
+        let tagColor = "text-[#4bb3c8]";
+        if (tag === "WARN" || tag === "ERR") tagColor = "text-[#e06a24]";
+        if (tag === "SUCCESS") tagColor = "text-[#46e89b]";
+        if (tag === "USER") tagColor = "text-[#9cb0b5]";
+
+        line.innerHTML = `<span class="${tagColor} font-bold">[${tag}]</span> <span class="text-[#d6e4e7]">${escapeHtml(text)}</span>`;
+        terminalOutput.appendChild(line);
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      const MORSE_MAP = {
+        ".-": "A", "-...": "B", "-.-.": "C", "-..": "D", ".": "E",
+        "..-.": "F", "--.": "G", "....": "H", "..": "I", ".---": "J",
+        "-.-": "K", ".-..": "L", "--": "M", "-.": "N", "---": "O",
+        ".--.": "P", "--.-": "Q", ".-.": "R", "...": "S", "-": "T",
+        "..-": "U", "...-": "V", ".--": "W", "-..-": "X", "-.--": "Y",
+        "--..": "Z", "-----": "0", ".----": "1", "..---": "2", "...--": "3",
+        "....-": "4", ".....": "5", "-....": "6", "--...": "7", "---..": "8",
+        "----.": "9"
+      };
+
+      function decodeInput(payload) {
+        if (!payload) {
+          appendTerminalLine("INFO", "Usage: DECODE <morse or numbers> (e.g., DECODE .- -.. -.. or DECODE 19 7 23)");
+          return;
+        }
+        const tokens = payload.trim().split(/[\s/,-]+/).filter(Boolean);
+        // Check if Morse
+        if (tokens.every((t) => /^[.-]+$/.test(t))) {
+          const decoded = tokens.map((t) => MORSE_MAP[t] || "?").join("");
+          appendTerminalLine("DECODE", `Morse [${tokens.join(" ")}] => "${decoded}"`);
+          return;
+        }
+        // Check if A1Z26 numbers
+        if (tokens.every((t) => /^\d+$/.test(t))) {
+          const decoded = tokens.map((t) => numToA1Z26(parseInt(t, 10))).join("");
+          appendTerminalLine("DECODE", `A1Z26 [${tokens.join("-")}] => "${decoded}"`);
+          return;
+        }
+        // Otherwise convert letters to A1Z26 numbers
+        const cleanLetters = payload.toUpperCase().replace(/[^A-Z]/g, "");
+        if (cleanLetters.length > 0) {
+          const nums = cleanLetters.split("").map((ch) => String(ch.charCodeAt(0) - 64).padStart(2, "0"));
+          appendTerminalLine("DECODE", `Text "${cleanLetters}" => A1Z26 [${nums.join("-")}]`);
+          return;
+        }
+        appendTerminalLine("WARN", "Unrecognized cipher format. Supply Morse dots/dashes, numbers (1-26), or A-Z text.");
+      }
+
+      function executeCommand(rawInput) {
+        const trimmed = rawInput.trim();
+        if (!trimmed) return;
+        playClickSound(1050, 0.02, 0.1);
+        appendTerminalLine("USER", `> ${trimmed}`);
+
+        const parts = trimmed.split(/\s+/);
+        const cmd = parts[0].toUpperCase();
+        const arg = parts.slice(1).join(" ");
+
+        switch (cmd) {
+          case "HELP":
+            appendTerminalLine("SYS", "Available commands: HELP, STATUS, SCAN <kHz>, TAPE, MORSE, A1Z26, DECODE <str>, HINT, CLEAR");
+            break;
+
+          case "STATUS":
+            appendTerminalLine(
+              "SYS",
+              `VFO: ${state.freq} kHz | Carrier: ${state.carrierPlaying ? "ACTIVE" : "OFF"} | Reels: [${state.wheels.map((n) => String(n).padStart(2, "0")).join("-")}] | Vault: ${state.unlocked ? "UNLOCKED" : "LOCKED"}`
+            );
+            break;
+
+          case "SCAN":
+          case "FREQ": {
+            const target = parseInt(arg, 10);
+            if (!isNaN(target) && target >= 5800 && target <= 6500) {
+              setFrequency(target);
+              if (!state.carrierPlaying) startCarrierMonitor();
+              appendTerminalLine("RF", `Tuned VFO receiver to ${target} kHz. ${target === 6185 ? "Carrier lock established! Morse beacon active." : "Scanning band..."}`);
+            } else {
+              appendTerminalLine("WARN", "Specify valid shortwave frequency between 5800 and 6500 kHz (e.g., SCAN 6185).");
+            }
+            break;
+          }
+
+          case "TAPE":
+            playCassetteSideB();
+            appendTerminalLine("TAPE", "Engaging Cassette #09 — Side B transport...");
+            break;
+
+          case "MORSE":
+            appendTerminalLine("REF", "MORSE KEY: A=.- | D=-.. | E=. | I=.. | O=--- | S=... | T=- | W=.-- (Card-06 border: .- / -.. / -.. = ADD)");
+            break;
+
+          case "A1Z26":
+            appendTerminalLine("REF", "A1Z26 TABLE: 01=A, 04=D, 07=G, 12=L, 15=O, 19=S, 23=W, 26=Z (Use DECODE <nums> to convert)");
+            break;
+
+          case "DECODE":
+            decodeInput(arg);
+            break;
+
+          case "HINT":
+            appendTerminalLine("HINT", "Combine the trailing (right-hand) archival digits from Card-01 (Pier 66), Card-02 (Cassette #09 B-Side), and Card-03 (Tuning Fork) on the 3-Wheel Lock.");
+            break;
+
+          case "CLEAR":
+            terminalOutput.innerHTML = "";
+            appendTerminalLine("SYS", "Console buffer cleared.");
+            break;
+
+          default:
+            appendTerminalLine("ERR", `Unknown command '${cmd}'. Type HELP for valid K-LOW relay instructions.`);
+        }
+      }
+
+      // =========================================================================
+      // EVENT WIRING & INITIALIZATION
+      // =========================================================================
+      window.addEventListener("load", () => {
+        resizeCanvas();
+        renderScope();
+        renderWheels();
+        setFrequency(5940);
+
+        appendTerminalLine("SYS", "K-LOW // RELAY-04 [6185 kHz — ELLIOTT BAY ARCHIVE] initialized.");
+        appendTerminalLine("SYS", "Type HELP or click a quick-command chip below. Tune RF receiver to 6185 kHz to isolate beacon.");
+
+        // Mute Toggle
+        document.getElementById("muteToggleBtn").addEventListener("click", () => {
+          state.isMuted = !state.isMuted;
+          if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(state.isMuted ? 0 : 0.75, audioCtx.currentTime, 0.02);
+          }
+          if (state.isMuted && "speechSynthesis" in window) {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          }
+          updateMuteUI();
+        });
+
+        // Frequency Slider & Buttons
+        const freqSlider = document.getElementById("freqSlider");
+        freqSlider.addEventListener("input", (e) => {
+          ensureAudioContext();
+          setFrequency(e.target.value);
+        });
+
+        document.getElementById("freqDownBtn").addEventListener("click", () => {
+          ensureAudioContext();
+          playClickSound(680, 0.02, 0.1);
+          setFrequency(state.freq - 5);
+        });
+
+        document.getElementById("freqUpBtn").addEventListener("click", () => {
+          ensureAudioContext();
+          playClickSound(820, 0.02, 0.1);
+          setFrequency(state.freq + 5);
+        });
+
+        // Carrier Monitor Toggle
+        document.getElementById("carrierToggleBtn").addEventListener("click", () => {
+          if (state.carrierPlaying) {
+            stopCarrierMonitor();
+            appendTerminalLine("RF", "Shortwave carrier monitor disengaged.");
+          } else {
+            startCarrierMonitor();
+            appendTerminalLine("RF", `Shortwave carrier monitor active at ${state.freq} kHz.`);
+          }
+        });
+
+        // Cassette #09 Side B Replay
+        document.getElementById("tapePlayBtn").addEventListener("click", () => {
+          playCassetteSideB();
+        });
+
+        // Combination Wheel Buttons & Scroll
+        document.querySelectorAll(".wheel-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-wheel"), 10);
+            const dir = parseInt(btn.getAttribute("data-dir"), 10);
+            stepWheel(idx, dir);
+          });
+        });
+
+        document.querySelectorAll("[data-wheel-scroll]").forEach((drum) => {
+          drum.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const idx = parseInt(drum.getAttribute("data-wheel-scroll"), 10);
+            stepWheel(idx, e.deltaY < 0 ? 1 : -1);
+          }, { passive: false });
+        });
+
+        // Engage Lock Button
+        document.getElementById("engageLockBtn").addEventListener("click", attemptUnlock);
+
+        // Master Chord Replay Button
+        document.getElementById("playMasterChordBtn").addEventListener("click", playMasterChord);
+
+        // Terminal Form & Quick Chips
+        document.getElementById("terminalForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const input = document.getElementById("terminalInput");
+          executeCommand(input.value);
+          input.value = "";
+        });
+
+        document.querySelectorAll(".cmd-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            executeCommand(chip.getAttribute("data-cmd"));
+          });
+        });
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
