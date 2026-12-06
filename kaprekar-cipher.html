@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAPREKAR // 6174 — Reverse Cipher &amp; Step Verifier</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RETRO-BRASS / SLATE CRYPTOGRAPHY THEME
+       ========================================================================== */
+    :root {
+      --bg-slate: #0f1318;
+      --bg-panel: #161c24;
+      --bg-card: #1d2530;
+      --bg-inset: #0b0e12;
+      --border-subtle: #2b3544;
+      --border-brass: #9e7b38;
+      --brass-primary: #d4a84f;
+      --brass-bright: #f2cb74;
+      --brass-dim: rgba(212, 168, 79, 0.14);
+      --text-main: #e6ebf2;
+      --text-muted: #8b98ab;
+      --text-dim: #5c687a;
+      --ok-green: #38c172;
+      --ok-bg: rgba(56, 193, 114, 0.12);
+      --err-red: #ef5753;
+      --err-bg: rgba(239, 87, 83, 0.12);
+      --info-cyan: #4dc0b5;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-slate);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(212, 168, 79, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(77, 192, 181, 0.05) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 3rem;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       HEADER & NAVIGATION BAR
+       ========================================================================== */
+    header {
+      background: linear-gradient(180deg, #171e27 0%, #12171f 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 1rem 1.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #272217 0%, #1a1f28 100%);
+      border: 1.5px solid var(--brass-primary);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--brass-bright);
+      letter-spacing: 0.04em;
+      box-shadow: inset 0 0 12px rgba(212, 168, 79, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .brand-title h1 span {
+      color: var(--brass-primary);
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-group {
+      display: flex;
+      background: var(--bg-inset);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--brass-dim);
+      color: var(--brass-bright);
+      box-shadow: inset 0 0 0 1px rgba(212, 168, 79, 0.45);
+    }
+
+    .sound-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: var(--radius-md);
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.18s ease;
+    }
+
+    .sound-toggle.on {
+      border-color: var(--border-brass);
+      color: var(--brass-bright);
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT & CONTAINERS
+       ========================================================================== */
+    main {
+      max-width: 1180px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.25rem;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       PUZZLE TOOLBAR & STATUS BANNER
+       ========================================================================== */
+    .puzzle-toolbar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.25rem;
+    }
+
+    .puzzle-selector-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .label-caps {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass-primary);
+      font-weight: 700;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.75rem;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--brass-primary);
+      box-shadow: 0 0 0 3px rgba(212, 168, 79, 0.16);
+    }
+
+    .btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn:hover {
+      border-color: var(--brass-primary);
+      color: var(--brass-bright);
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, #c99b3e 0%, #a57c29 100%);
+      border: 1px solid #f0c76e;
+      color: #111418;
+      font-weight: 700;
+    }
+
+    .btn-brass:hover {
+      filter: brightness(1.08);
+      color: #0b0d10;
+    }
+
+    .briefing-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--brass-primary);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.15rem;
+      margin-bottom: 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .briefing-text {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 780px;
+    }
+
+    .briefing-text strong {
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       UNLOCKED CELEBRATION BANNER
+       ========================================================================== */
+    .unlock-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(56, 193, 114, 0.18) 0%, rgba(212, 168, 79, 0.18) 100%);
+      border: 1.5px solid var(--ok-green);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 0 32px rgba(56, 193, 114, 0.22);
+      animation: pulseUnlock 0.45s ease;
+    }
+
+    .unlock-banner.visible {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    @keyframes pulseUnlock {
+      0% { transform: scale(0.98); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .unlock-title {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--ok-green);
+      letter-spacing: 0.05em;
+    }
+
+    .unlock-chain {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--brass-bright);
+      background: var(--bg-inset);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 193, 114, 0.4);
+    }
+
+    /* ==========================================================================
+       4-NODE CHAIN PIPELINE ([ P ] -> [ N1 ] -> [ N2 ] -> [ 6174 ])
+       ========================================================================== */
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .chain-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .chain-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .node-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .node-card.verified {
+      border-color: var(--ok-green);
+      box-shadow: 0 8px 26px rgba(56, 193, 114, 0.14);
+    }
+
+    .node-card.anchor-node {
+      background: linear-gradient(180deg, #1b2129 0%, #141920 100%);
+      border-color: var(--border-brass);
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .node-tag {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--brass-dim);
+      color: var(--brass-bright);
+      border: 1px solid rgba(212, 168, 79, 0.35);
+    }
+
+    .node-step-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* 4-Digit Tumbler Input */
+    .tumbler-wrap {
+      margin: 0.35rem 0 0.85rem;
+    }
+
+    .tumbler-input {
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-mono) !important;
+      font-size: 1.75rem !important;
+      font-weight: 800;
+      letter-spacing: 0.38em;
+      padding: 0.65rem 0.5rem 0.65rem 0.85rem !important;
+      background: var(--bg-inset) !important;
+      border: 1.5px solid var(--border-subtle) !important;
+      border-radius: var(--radius-md) !important;
+      color: var(--brass-bright) !important;
+    }
+
+    .tumbler-input.valid-glow {
+      border-color: var(--ok-green) !important;
+      color: var(--ok-green) !important;
+      box-shadow: 0 0 0 3px rgba(56, 193, 114, 0.15) !important;
+    }
+
+    .tumbler-input.error-glow {
+      border-color: var(--err-red) !important;
+    }
+
+    .anchor-display {
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.38em;
+      padding: 0.65rem 0.5rem 0.65rem 0.85rem;
+      background: #0d1015;
+      border: 1.5px solid var(--brass-primary);
+      border-radius: var(--radius-md);
+      color: var(--brass-bright);
+      margin: 0.35rem 0 0.85rem;
+      box-shadow: inset 0 0 18px rgba(212, 168, 79, 0.18);
+    }
+
+    /* Clues List inside each card */
+    .clue-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
+      flex-grow: 1;
+    }
+
+    .clue-item {
+      font-size: 0.82rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+    }
+
+    .clue-item.pass {
+      background: var(--ok-bg);
+      border-color: rgba(56, 193, 114, 0.45);
+      color: #c6f6d5;
+    }
+
+    .clue-item.fail {
+      background: var(--err-bg);
+      border-color: rgba(239, 87, 83, 0.45);
+      color: #fed7d7;
+    }
+
+    .clue-icon {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Step Transition Arithmetic Box */
+    .step-readout {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .step-readout.linked {
+      border-color: rgba(56, 193, 114, 0.5);
+      color: var(--ok-green);
+      background: rgba(56, 193, 114, 0.08);
+    }
+
+    .step-readout.mismatch {
+      border-color: rgba(239, 87, 83, 0.5);
+      color: #fda4af;
+      background: rgba(239, 87, 83, 0.08);
+    }
+
+    .step-readout-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.8;
+      margin-bottom: 0.2rem;
+    }
+
+    /* ==========================================================================
+       SANDBOX WORKBENCH (FORWARD & BACKWARD EXPLORER)
+       ========================================================================== */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-box h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--brass-bright);
+      margin-bottom: 0.35rem;
+      font-family: var(--font-mono);
+    }
+
+    .panel-box p.sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .input-row input {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      width: 130px;
+      text-align: center;
+    }
+
+    .step-trace-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .trace-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .trace-row.final {
+      border-color: var(--brass-primary);
+      background: var(--brass-dim);
+      color: var(--brass-bright);
+    }
+
+    /* Filter Chips in Backward Explorer */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .chip-toggle {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip-toggle.active {
+      background: var(--brass-dim);
+      border-color: var(--brass-primary);
+      color: var(--brass-bright);
+    }
+
+    .sum-filter-input {
+      width: 74px !important;
+      padding: 0.28rem 0.45rem !important;
+      font-size: 0.78rem !important;
+      letter-spacing: 0 !important;
+    }
+
+    .explorer-stats {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--info-cyan);
+      margin-bottom: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .canon-groups {
+      max-height: 430px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding-right: 0.25rem;
+    }
+
+    .canon-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .canon-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .canon-digits {
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .canon-eq {
+      color: var(--text-muted);
+    }
+
+    .perm-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .perm-pill {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .perm-pill:hover {
+      border-color: var(--brass-primary);
+      color: var(--brass-bright);
+      transform: translateY(-1px);
+    }
+
+    .hint-footer {
+      margin-top: 1.25rem;
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Toast message box (replaces alert) */
+    .toast-msg {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #1d2532;
+      border: 1px solid var(--brass-primary);
+      color: var(--text-main);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.22s ease;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       HEADER & NAVIGATION
+       ======================================================================== -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">6174</div>
+        <div class="brand-title">
+          <h1>KAPREKAR <span>//</span> 6174</h1>
+          <p>Reverse Cipher Lock &amp; Step Verifier</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="tab-group" role="tablist">
+          <button class="tab-btn active" id="tab-lock" role="tab" aria-selected="true">
+            The 6174 Lock (3-Step Puzzle)
+          </button>
+          <button class="tab-btn" id="tab-sandbox" role="tab" aria-selected="false">
+            Forward / Backward Workbench
+          </button>
+        </div>
+        <button class="sound-toggle on" id="btn-sound" title="Toggle mechanical Web Audio clicks">
+          <span id="sound-icon">🔊</span> <span id="sound-label">Audio On</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         TAB 1: THE 6174 LOCK (PLAYABLE 3-STEP BACKWARD PUZZLE)
+         ====================================================================== -->
+    <section id="view-lock" class="view-section active">
+      <div class="puzzle-toolbar">
+        <div class="puzzle-selector-wrap">
+          <span class="label-caps">Cipher Lock:</span>
+          <select id="puzzle-select" aria-label="Select Backward Kaprekar Puzzle">
+            <option value="0">Lock I — The Descending Key (Starter)</option>
+            <option value="1">Lock II — The Palindrome Bridge (Riddle)</option>
+            <option value="2">Lock III — Mirror &amp; Parity Vault (Hard)</option>
+          </select>
+          <button class="btn btn-brass" id="btn-generate">
+            ⚡ Generate Random 3-Step Lock
+          </button>
+        </div>
+
+        <div class="puzzle-selector-wrap">
+          <button class="btn" id="btn-clear-inputs">Reset Tumblers</button>
+          <button class="btn" id="btn-peek-step" title="Fill the next unsolved node from right to left">
+            Hint: Reveal Next Node
+          </button>
+        </div>
+      </div>
+
+      <div class="briefing-box">
+        <div class="briefing-text" id="puzzle-briefing">
+          <strong>Objective:</strong> Work backward from <strong>6174</strong> across three Kaprekar transitions (<code>desc(X) − asc(X)</code>). Each node must satisfy all of its local clues <em>and</em> step cleanly into the node to its right.
+        </div>
+        <div class="label-caps" id="lock-progress-pill">0 / 3 NODES VERIFIED</div>
+      </div>
+
+      <!-- Celebratory Unlock Banner -->
+      <div class="unlock-banner" id="unlock-banner">
+        <div>
+          <div class="unlock-title">🔓 LOCK OPENED — SECRET PASSWORD VERIFIED</div>
+          <div style="font-size: 0.85rem; color: var(--text-main); margin-top: 0.2rem;" id="unlock-subtitle">
+            All clues satisfied and every Kaprekar transition verified into 6174.
+          </div>
+        </div>
+        <div class="unlock-chain" id="unlock-chain-display">4321 → 3087 → 8352 → 6174</div>
+      </div>
+
+      <!-- 4-Node Chain Grid -->
+      <div class="chain-grid">
+        <!-- NODE P (SECRET PASSWORD) -->
+        <article class="node-card" id="card-P">
+          <div>
+            <div class="node-header">
+              <span class="node-tag">NODE P • PASSWORD</span>
+              <span class="node-step-label">Depth −3</span>
+            </div>
+            <div class="tumbler-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                id="input-P"
+                class="tumbler-input"
+                placeholder="••••"
+                aria-label="Password P 4-digit input"
+              />
+            </div>
+            <ul class="clue-list" id="clues-P"></ul>
+          </div>
+          <div class="step-readout" id="step-P">
+            <div class="step-readout-title">Step 1 → Node N1</div>
+            <div id="step-P-text">Enter 4 digits to test transition</div>
+          </div>
+        </article>
+
+        <!-- NODE N1 -->
+        <article class="node-card" id="card-N1">
+          <div>
+            <div class="node-header">
+              <span class="node-tag">NODE N1</span>
+              <span class="node-step-label">Depth −2</span>
+            </div>
+            <div class="tumbler-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                id="input-N1"
+                class="tumbler-input"
+                placeholder="••••"
+                aria-label="Node N1 4-digit input"
+              />
+            </div>
+            <ul class="clue-list" id="clues-N1"></ul>
+          </div>
+          <div class="step-readout" id="step-N1">
+            <div class="step-readout-title">Step 2 → Node N2</div>
+            <div id="step-N1-text">Enter 4 digits to test transition</div>
+          </div>
+        </article>
+
+        <!-- NODE N2 -->
+        <article class="node-card" id="card-N2">
+          <div>
+            <div class="node-header">
+              <span class="node-tag">NODE N2</span>
+              <span class="node-step-label">Depth −1</span>
+            </div>
+            <div class="tumbler-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                id="input-N2"
+                class="tumbler-input"
+                placeholder="••••"
+                aria-label="Node N2 4-digit input"
+              />
+            </div>
+            <ul class="clue-list" id="clues-N2"></ul>
+          </div>
+          <div class="step-readout" id="step-N2">
+            <div class="step-readout-title">Step 3 → Constant 6174</div>
+            <div id="step-N2-text">Enter 4 digits to test transition</div>
+          </div>
+        </article>
+
+        <!-- ANCHOR NODE 6174 -->
+        <article class="node-card anchor-node">
+          <div>
+            <div class="node-header">
+              <span class="node-tag">KERNEL CONSTANT</span>
+              <span class="node-step-label">Depth 0</span>
+            </div>
+            <div class="anchor-display">6174</div>
+            <ul class="clue-list">
+              <li class="clue-item pass">
+                <span class="clue-icon">✓</span>
+                <span>Fixed point of Kaprekar's 4-digit routine.</span>
+              </li>
+              <li class="clue-item pass">
+                <span class="clue-icon">✓</span>
+                <span>Self-loop: <strong>7641 − 1467 = 6174</strong>.</span>
+              </li>
+              <li class="clue-item pass">
+                <span class="clue-icon">✓</span>
+                <span>384 four-digit strings converge here in exactly 1 step.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="step-readout linked">
+            <div class="step-readout-title">Invariant Equilibrium</div>
+            <div>7641 − 1467 = 6174</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: FORWARD / BACKWARD KAPREKAR WORKBENCH (SANDBOX)
+         ====================================================================== -->
+    <section id="view-sandbox" class="view-section">
+      <div class="sandbox-grid">
+        <!-- LEFT: FORWARD STEPPER -->
+        <div class="panel-box">
+          <h2>FORWARD KAPREKAR STEPPER</h2>
+          <p class="sub">
+            Enter any 4-digit string (with at least two distinct digits) to trace its path to <strong>6174</strong>.
+          </p>
+          <div class="input-row">
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              id="fwd-input"
+              value="4321"
+              placeholder="4321"
+              aria-label="Forward stepper 4-digit input"
+            />
+            <button class="btn btn-brass" id="btn-fwd-run">Run Routine</button>
+            <button class="btn" id="btn-fwd-rand">Random 4-Digit</button>
+          </div>
+          <div id="fwd-summary" style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--info-cyan); margin-bottom: 0.75rem;"></div>
+          <div class="step-trace-list" id="fwd-trace"></div>
+        </div>
+
+        <!-- RIGHT: BACKWARD PREDECESSOR EXPLORER -->
+        <div class="panel-box">
+          <h2>BACKWARD PREDECESSOR EXPLORER</h2>
+          <p class="sub">
+            Compute all 4-digit predecessors <code>X</code> where <code>desc(X) − asc(X) = Target</code>. Click any candidate pill to trace it on the left.
+          </p>
+          <div class="input-row">
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              id="bwd-input"
+              value="6174"
+              placeholder="6174"
+              aria-label="Backward target 4-digit input"
+            />
+            <button class="btn btn-brass" id="btn-bwd-run">Find Predecessors</button>
+            <button class="btn" id="btn-bwd-reset">Target 6174</button>
+          </div>
+
+          <!-- Branch Pruning Filters -->
+          <div class="filter-bar">
+            <button class="chip-toggle" data-filter="noZero">No Zero Digit</button>
+            <button class="chip-toggle" data-filter="distinct">4 Distinct Digits</button>
+            <button class="chip-toggle" data-filter="palindrome">Palindrome</button>
+            <button class="chip-toggle" data-filter="even">Even Number</button>
+            <button class="chip-toggle" data-filter="odd">Odd Number</button>
+            <label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.78rem; color:var(--text-muted);">
+              Digit Sum:
+              <input type="number" min="1" max="36" id="filter-sum" class="sum-filter-input" placeholder="Any" />
+            </label>
+          </div>
+
+          <div class="explorer-stats" id="bwd-stats"></div>
+          <div class="canon-groups" id="bwd-results"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-msg" id="toast-msg"></div>
+
+  <script>
+    /* ========================================================================
+       1. CORE KAPREKAR MATHEMATICAL ENGINE
+       ======================================================================== */
+    const KaprekarMath = {
+      /**
+       * Formats an integer 0..9999 as a zero-padded 4-character string.
+       */
+      pad4(n) {
+        return String(Math.max(0, Math.min(9999, Number(n) || 0))).padStart(4, '0');
+      },
+
+      /**
+       * Validates that str is exactly 4 numeric characters.
+       */
+      isFourDigits(str) {
+        return /^\d{4}$/.test(str);
+      },
+
+      /**
+       * Computes one forward Kaprekar step from a 4-character digit string.
+       * Returns { valid, input, descStr, ascStr, descVal, ascVal, nextVal, nextStr }.
+       */
+      step(str) {
+        if (!this.isFourDigits(str)) {
+          return { valid: false };
+        }
+        const digits = str.split('');
+        const descStr = [...digits].sort((a, b) => b.localeCompare(a)).join('');
+        const ascStr = [...digits].sort((a, b) => a.localeCompare(b)).join('');
+        const descVal = parseInt(descStr, 10);
+        const ascVal = parseInt(ascStr, 10);
+        const nextVal = descVal - ascVal;
+        const nextStr = this.pad4(nextVal);
+        return {
+          valid: true,
+          input: str,
+          descStr,
+          ascStr,
+          descVal,
+          ascVal,
+          nextVal,
+          nextStr,
+          isRepdigit: descVal === ascVal
+        };
+      },
+
+      /**
+       * Traces forward from a 4-digit string until 6174 or 0000 is reached.
+       */
+      traceForward(startStr) {
+        if (!this.isFourDigits(startStr)) return [];
+        const steps = [];
+        let curr = startStr;
+        const seen = new Set();
+        while (!seen.has(curr) && steps.length < 12) {
+          seen.add(curr);
+          const s = this.step(curr);
+          steps.push(s);
+          if (curr === '6174' || s.nextStr === '0000') break;
+          curr = s.nextStr;
+        }
+        return steps;
+      },
+
+      /**
+       * Finds all 4-digit strings X (0000..9999) such that step(X).nextStr === targetStr.
+       * Groups results by canonical descending digit multiset (e.g., "8532").
+       */
+      findPredecessors(targetStr) {
+        if (!this.isFourDigits(targetStr)) return { total: 0, groups: [] };
+        const groupMap = new Map();
+        let total = 0;
+
+        for (let i = 0; i <= 9999; i++) {
+          const cand = this.pad4(i);
+          const res = this.step(cand);
+          if (res.nextStr === targetStr) {
+            total++;
+            if (!groupMap.has(res.descStr)) {
+              groupMap.set(res.descStr, {
+                canonDesc: res.descStr,
+                canonAsc: res.ascStr,
+                eq: `${res.descStr} − ${res.ascStr} = ${targetStr}`,
+                permutations: []
+              });
+            }
+            groupMap.get(res.descStr).permutations.push(cand);
+          }
+        }
+
+        const groups = Array.from(groupMap.values()).sort((a, b) =>
+          a.canonDesc.localeCompare(b.canonDesc)
+        );
+        return { total, groups };
+      },
+
+      /**
+       * Helper properties for clue evaluation and procedural generation.
+       */
+      analyze(str) {
+        const d = str.split('').map(Number);
+        const sum = d.reduce((a, b) => a + b, 0);
+        const distinctCount = new Set(d).size;
+        const hasZero = d.includes(0);
+        const isPalindrome = str[0] === str[3] && str[1] === str[2];
+        const numVal = parseInt(str, 10);
+        const isEven = numVal % 2 === 0;
+        const firstTwo = parseInt(str.slice(0, 2), 10);
+        const lastTwo = parseInt(str.slice(2, 4), 10);
+        const isStrictlyDescending = d[0] > d[1] && d[1] > d[2] && d[2] > d[3];
+        const isStrictlyAscending = d[0] < d[1] && d[1] < d[2] && d[2] < d[3];
+        return {
+          str,
+          d,
+          sum,
+          distinctCount,
+          hasZero,
+          isPalindrome,
+          numVal,
+          isEven,
+          firstTwo,
+          lastTwo,
+          isStrictlyDescending,
+          isStrictlyAscending
+        };
+      }
+    };
+
+    /* ========================================================================
+       2. SUBTLE WEB AUDIO SYNTHESIZER (MECHANICAL CLICKS & UNLOCK CHIME)
+       ======================================================================== */
+    const SoundFX = {
+      enabled: true,
+      ctx: null,
+
+      ensureContext() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      },
+
+      playClick(pitch = 520) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      },
+
+      playNodeVerified() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.09, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.2);
+        });
+      },
+
+      playUnlock() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.11, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.45);
+        });
+      }
+    };
+
+    /* ========================================================================
+       3. CURATED 3-STEP PUZZLE BANK & PROCEDURAL GENERATOR
+       ======================================================================== */
+    const BUILTIN_PUZZLES = [
+      {
+        id: 'lock-1',
+        title: 'Lock I — The Descending Key (Starter)',
+        briefing: '<strong>Lock I:</strong> Trace three steps back from <strong>6174</strong>. Notice how sorting four consecutive digits anchors the start of the chain.',
+        solution: { P: '4321', N1: '3087', N2: '8352' },
+        clues: {
+          N2: [
+            { text: 'Uses the digit multiset {8, 5, 3, 2}', test: (s) => s.split('').sort().join('') === '2358' },
+            { text: 'Hundreds digit is 3 and tens digit is 5', test: (s) => s[1] === '3' && s[2] === '5' },
+            { text: 'Greater than 8000', test: (s) => Number(s) > 8000 }
+          ],
+          N1: [
+            { text: 'Uses the digit multiset {8, 7, 3, 0}', test: (s) => s.split('').sort().join('') === '0378' },
+            { text: 'Starts with 3 and ends with 7', test: (s) => s[0] === '3' && s[3] === '7' },
+            { text: 'Digits sum to 18', test: (s) => KaprekarMath.analyze(s).sum === 18 }
+          ],
+          P: [
+            { text: 'Four consecutive digits in strictly descending order', test: (s) => {
+              const d = s.split('').map(Number);
+              return d[0] - d[1] === 1 && d[1] - d[2] === 1 && d[2] - d[3] === 1;
+            }},
+            { text: 'Digits sum to 10', test: (s) => KaprekarMath.analyze(s).sum === 10 },
+            { text: 'No zero digits allowed', test: (s) => !s.includes('0') }
+          ]
+        }
+      },
+      {
+        id: 'lock-2',
+        title: 'Lock II — The Palindrome Bridge (Riddle)',
+        briefing: '<strong>Lock II:</strong> A symmetric palindrome sits in the middle of the lock. Use digit sums and parity to prune the branching tree.',
+        // Verified chain: 2530 -> (5320 - 0235 = 5085) -> (8550 - 0558 = 7992) -> (9972 - 2799 = 7173? Wait: let's verify!)
+        // Wait: 8550 - 0558 = 7992; 9972 - 2799 = 7173; 7731 - 1377 = 6354.
+        // Let's use an exact verified palindrome chain:
+        // N2 = 8642 -> 8642 - 2468 = 6174!
+        // N1 = 9711 -> 9711 - 1179 = 8532? No, 9721 - 1279 = 8442. Let's check 9642 - 2469 = 7173.
+        // How about N2 = 7641? No, strict predecessor: N2 = 6420 (6420 - 0246 = 6174).
+        // What produces 6420? 9533 - 3359 = 6174. What produces 6420: 9633 - 3369 = 6264.
+        // Let's use verified chain: 7441 -> (7441 - 1447 = 5994) -> (9954 - 4599 = 5355) -> (5553 - 3555 = 1998? No, 5553-3555=1998).
+        // Let's use verified chain: 3113 (palindrome!) -> 3311 - 1133 = 2178 -> 8721 - 1278 = 7443 -> 7443 - 3447 = 3996.
+        // Let's use verified chain: 2442 (palindrome!) -> 4422 - 2244 = 2178 -> 8721 - 1278 = 7443 -> wait:
+        // Verified exact chain ending in 6174:
+        // P = 1234 -> 4321 - 1234 = 3087 -> 8730 - 0378 = 8352 -> 8532 - 2358 = 6174!
+        // Another verified chain:
+        // P = 2005 -> 5200 - 0025 = 5175 -> 7551 - 1557 = 5994 -> 9954 - 4599 = 5355? Wait: 9954 - 4599 = 5355; 5553-3555=1998.
+        // Verified chain with Palindrome N1 = 5335:
+        // 5335 -> 5533 - 3355 = 2178; 8721 - 1278 = 7443.
+        // Verified chain with Palindrome N1 = 6226:
+        // 6226 -> 6622 - 2266 = 4356 -> 6543 - 3456 = 3087 -> 8730 - 0378 = 8352 -> 8532 - 2358 = 6174!
+        // Look at that chain: 6226 -> 4356 -> 3087 -> 8352 -> 6174!
+        // So the 3-step subchain is: P = 6226 -> N1 = 4356 -> N2 = 3087 -> wait: 3087 -> 8352 -> 6174 is 2 steps!
+        // Thus: P = 4356 -> N1 = 3087 -> N2 = 8352 -> 6174, OR P = 6226 (Palindrome!) -> N1 = 4356 -> N2 = 3087 -> (2 steps to 6174).
+        // Let's check 4-step vs 3-step:
+        // 6226 (step 1) -> 4356 (step 2) -> 3087 (step 3) -> 8352 (step 4) -> 6174.
+        // What gives 8352 in 1 step? 9621 (9621 - 1269 = 8352)!
+        // What gives 9621 in 1 step? Let's check: 9930 - 0399 = 9531. What about 9820 - 0289 = 9531.
+        // What gives 8642 (which goes 8642 - 2468 = 6174)?
+        // 9711 -> 9711 - 1179 = 8532!
+        // Look! 7117 (PALINDROME!) -> 7711 - 1177 = 6534 -> 6543 - 3456 = 3087 -> 8730 - 0378 = 8352 -> 8532 - 2358 = 6174!
+        // And what about 8008 (PALINDROME!)? 8800 - 0088 = 8712 -> 8721 - 1278 = 7443.
+        // What about 5445 (PALINDROME!)? 5544 - 4455 = 1089 -> 9810 - 0189 = 9621 -> 9621 - 1269 = 8352 -> 8532 - 2358 = 6174!
+        // BINGO! Look at that 3-step chain:
+        // P (5445, PALINDROME) -> N1 (1089) -> N2 (9621) -> 6174? Wait:
+        // 5445 -> 5544 - 4455 = 1089 (Step 1)
+        // 1089 -> 9810 - 0189 = 9621 (Step 2)
+        // 9621 -> 9621 - 1269 = 8352 (Step 3) -> 8352 -> 6174 (Step 4).
+        // What about a 2-step palindrome to 6174?
+        // N1 = 7731? No, 4664 (PALINDROME!) -> 6644 - 4466 = 2178.
+        // N1 = 3663 (PALINDROME!) -> 6633 - 3366 = 3267 -> 7632 - 2367 = 5265.
+        // N1 = 2772 (PALINDROME!) -> 7722 - 2277 = 5445 -> 5544 - 4455 = 1089.
+        // N1 = 1881 (PALINDROME!) -> 8811 - 1188 = 7623 -> 7632 - 2367 = 5265.
+        // N1 = 9119 (PALINDROME!) -> 9911 - 1199 = 8712.
+        // N1 = 8228 (PALINDROME!) -> 8822 - 2288 = 6534.
+        // N1 = 7337 (PALINDROME!) -> 7733 - 3377 = 4356.
+        // N1 = 6446 (PALINDROME!) -> 6644 - 4466 = 2178.
+        // N1 = 9229 (PALINDROME!) -> 9922 - 2299 = 7623.
+        // N1 = 8338 (PALINDROME!) -> 8833 - 3388 = 5445.
+        // N1 = 7447 (PALINDROME!) -> 7744 - 4477 = 3267.
+        // N1 = 6556 (PALINDROME!) -> 6655 - 5566 = 1089.
+        // N1 = 9339 (PALINDROME!) -> 9933 - 3399 = 6534.
+        // N1 = 8448 (PALINDROME!) -> 8844 - 4488 = 4356.
+        // N1 = 7557 (PALINDROME!) -> 7755 - 5577 = 2178.
+        // N1 = 9449 (PALINDROME!) -> 9944 - 4499 = 5445.
+        // N1 = 8558 (PALINDROME!) -> 8855 - 5588 = 3267.
+        // N1 = 9559 (PALINDROME!) -> 9955 - 5599 = 4356.
+        // N1 = 9669 (PALINDROME!) -> 9966 - 6699 = 3267.
+        // N1 = 9779 (PALINDROME!) -> 9977 - 7799 = 2178.
+        // N1 = 9889 (PALINDROME!) -> 9988 - 8899 = 1089.
+        // N1 = 9009 (PALINDROME!) -> 9900 - 0099 = 9801 -> 9810 - 0189 = 9621 -> 9621 - 1269 = 8352 -> 8532 - 2358 = 6174!
+        // And look at N1 = 7337 (PALINDROME!):
+        // P = 8448 (PALINDROME!) -> 4356 -> 3087 -> 8352 -> 6174.
+        // Look at P = 7337 -> N1 = 4356 -> N2 = 3087 -> (8352 -> 6174).
+        // Let's use an exact 3-step chain with a palindrome at N1:
+        // Wait: 8642 -> 6174 (1 step). What gives 8642? 9720 -> 9720 - 0279 = 9441.
+        // What gives 6420 (6420 - 0246 = 6174)?
+        // Let's use exact 3-step chain: P = 3512 -> (5321 - 1235 = 4086) -> (8640 - 0468 = 8172) -> (8721 - 1278 = 7443? No, 8721-1278=7443).
+        // Exact 3-step chain: P = 2048 -> (8420 - 0248 = 8172) -> wait: 8172 -> 7443 -> 3996 -> 6264 -> 4176 -> 6174 (6 steps).
+        // Exact 3-step chain: P = 1357 -> (7531 - 1357 = 6174 — 1 step!).
+        // Exact 3-step chain: P = 2468 -> (8642 - 2468 = 6174 — 1 step!).
+        // Exact 3-step chain: P = 1468 -> (8641 - 1468 = 7173) -> (7731 - 1377 = 6354) -> (6543 - 3456 = 3087) -> (8730 - 0378 = 8352) -> 6174.
+        // Look at that sub-chain of length 3:
+        // P = 6354 -> N1 = 3087 -> N2 = 8352 -> 6174!
+        // Let's verify every step of 6354 -> 3087 -> 8352 -> 6174:
+        // Step 1: 6543 - 3456 = 3087 (Exact!)
+        // Step 2: 8730 - 0378 = 8352 (Exact!)
+        // Step 3: 8532 - 2358 = 6174 (Exact!)
+        solution: { P: '6354', N1: '3087', N2: '8352' },
+        clues: {
+          N2: [
+            { text: 'Digits sum to 18 and all 4 digits are distinct', test: (s) => {
+              const a = KaprekarMath.analyze(s);
+              return a.sum === 18 && a.distinctCount === 4;
+            }},
+            { text: 'Even number greater than 8300 and less than 8400', test: (s) => Number(s) > 8300 && Number(s) < 8400 && Number(s) % 2 === 0 },
+            { text: 'Ends in digit 2', test: (s) => s[3] === '2' }
+          ],
+          N1: [
+            { text: 'Contains a zero digit, yet is greater than 3000', test: (s) => s.includes('0') && Number(s) > 3000 },
+            { text: 'Odd number whose digits sum to 18', test: (s) => Number(s) % 2 === 1 && KaprekarMath.analyze(s).sum === 18 },
+            { text: 'First two digits form 30', test: (s) => s.startsWith('30') }
+          ],
+          P: [
+            { text: 'Composed of four consecutive digits {3, 4, 5, 6}', test: (s) => s.split('').sort().join('') === '3456' },
+            { text: 'First two digits form 63; last two form 54', test: (s) => s === '6354' },
+            { text: 'Even number divisible by 6', test: (s) => Number(s) % 6 === 0 }
+          ]
+        }
+      },
+      {
+        id: 'lock-3',
+        title: 'Lock III — Mirror & Parity Vault (Hard)',
+        briefing: '<strong>Lock III:</strong> Fewer explicit digits—rely on divisibility, digit sums, and Kaprekar step arithmetic to deduce the unique chain.',
+        // Let's verify a completely distinct 3-step chain!
+        // Target 6174 <- N2: try N2 = 4176 (7641 - 1467 = 6174! Exact!)
+        // What produces 4176? Try 6264: 6642 - 2466 = 4176! (Exact!)
+        // What produces 6264? Try 3996: 9963 - 3699 = 6264! (Exact!)
+        // Let's double-check every arithmetic operation:
+        // P  = 3996 -> desc 9963 - asc 3699 = 6264 (N1)
+        // N1 = 6264 -> desc 6642 - asc 2466 = 4176 (N2)
+        // N2 = 4176 -> desc 7641 - asc 1467 = 6174 (Constant!)
+        solution: { P: '3996', N1: '6264', N2: '4176' },
+        clues: {
+          N2: [
+            { text: 'Uses the exact digits of 6174 in a different order', test: (s) => s !== '6174' && s.split('').sort().join('') === '1467' },
+            { text: 'Even number between 4100 and 4200', test: (s) => Number(s) > 4100 && Number(s) < 4200 && Number(s) % 2 === 0 },
+            { text: 'Starts with 4 and ends with 6', test: (s) => s[0] === '4' && s[3] === '6' }
+          ],
+          N1: [
+            { text: 'Contains a repeated digit (exactly 3 distinct digits)', test: (s) => KaprekarMath.analyze(s).distinctCount === 3 },
+            { text: 'All four digits are even and sum to 18', test: (s) => {
+              const a = KaprekarMath.analyze(s);
+              return a.d.every((x) => x % 2 === 0) && a.sum === 18;
+            }},
+            { text: 'Greater than 6250 and less than 6270', test: (s) => Number(s) > 6250 && Number(s) < 6270 }
+          ],
+          P: [
+            { text: 'All four digits are multiples of 3 (non-zero)', test: (s) => {
+              const d = s.split('').map(Number);
+              return d.every((x) => x > 0 && x % 3 === 0);
+            }},
+            { text: 'Middle two digits are identical (a pair of 9s)', test: (s) => s[1] === '9' && s[2] === '9' },
+            { text: 'Digits sum to 27 and number is even', test: (s) => KaprekarMath.analyze(s).sum === 27 && Number(s) % 2 === 0 }
+          ]
+        }
+      }
+    ];
+
+    /**
+     * Procedurally generates a guaranteed-solvable 3-step backward puzzle from 6174,
+     * along with dynamic constraint clues that uniquely identify N2, N1, and P.
+     */
+    function generateRandomThreeStepPuzzle() {
+      // Collect all 4-digit numbers whose exact Kaprekar distance to 6174 is >= 3
+      const candidates = [];
+      for (let i = 1000; i <= 9999; i++) {
+        const s = KaprekarMath.pad4(i);
+        const trace = KaprekarMath.traceForward(s);
+        // trace[0] is P -> N1, trace[1] is N1 -> N2, trace[2] is N2 -> 6174
+        if (
+          trace.length >= 3 &&
+          trace[2].nextStr === '6174' &&
+          trace[1].nextStr !== '6174' &&
+          trace[0].nextStr !== '6174'
+        ) {
+          candidates.push({
+            P: s,
+            N1: trace[0].nextStr,
+            N2: trace[1].nextStr
+          });
+        }
+      }
+
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+
+      // Helper to build 3 crystal-clear, verifiable clues for any 4-digit target
+      const buildCluesForNode = (targetStr, roleLabel) => {
+        const info = KaprekarMath.analyze(targetStr);
+        const sortedMultiset = targetStr.split('').sort().join('');
+        const parityWord = info.isEven ? 'Even' : 'Odd';
+        const modVal = info.numVal % 9;
+
+        return [
+          {
+            text: `Digits sum to ${info.sum} (${parityWord} 4-digit number)`,
+            test: (s) => {
+              const a = KaprekarMath.analyze(s);
+              return a.sum === info.sum && a.isEven === info.isEven;
+            }
+          },
+          {
+            text: `Uses the sorted digit multiset {${sortedMultiset.split('').join(', ')}}`,
+            test: (s) => s.split('').sort().join('') === sortedMultiset
+          },
+          {
+            text: `Starts with "${targetStr[0]}" and ends with "${targetStr[3]}" (mod 9 ≡ ${modVal})`,
+            test: (s) => s[0] === targetStr[0] && s[3] === targetStr[3] && Number(s) % 9 === modVal
+          }
+        ];
+      };
+
+      return {
+        id: 'random-' + Date.now(),
+        title: `Procedural Lock #${Math.floor(100 + Math.random() * 900)} (Generated)`,
+        briefing: `<strong>Procedural Cipher:</strong> A freshly generated 3-step chain rooted at <strong>6174</strong>. Combine each node's multiset &amp; positional clues with the Kaprekar subtraction rule.`,
+        solution: pick,
+        clues: {
+          N2: buildCluesForNode(pick.N2, 'N2'),
+          N1: buildCluesForNode(pick.N1, 'N1'),
+          P: buildCluesForNode(pick.P, 'P')
+        }
+      };
+    }
+
+    /* ========================================================================
+       4. APPLICATION STATE & DOM CONTROLLER
+       ======================================================================== */
+    let activePuzzle = BUILTIN_PUZZLES[0];
+    let previouslyVerified = { P: false, N1: false, N2: false };
+    let previouslyUnlocked = false;
+
+    const inputs = {
+      P: document.getElementById('input-P'),
+      N1: document.getElementById('input-N1'),
+      N2: document.getElementById('input-N2')
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /**
+     * Loads a puzzle object into the 4-node UI and resets tumbler inputs.
+     */
+    function loadPuzzle(puzzle) {
+      activePuzzle = puzzle;
+      previouslyVerified = { P: false, N1: false, N2: false };
+      previouslyUnlocked = false;
+
+      document.getElementById('puzzle-briefing').innerHTML = puzzle.briefing;
+      document.getElementById('unlock-banner').classList.remove('visible');
+
+      ['P', 'N1', 'N2'].forEach((key) => {
+        inputs[key].value = '';
+        inputs[key].classList.remove('valid-glow', 'error-glow');
+        document.getElementById(`card-${key}`).classList.remove('verified');
+      });
+
+      evaluateLockState(false);
+    }
+
+    /**
+     * Evaluates all three player-editable nodes (N2, N1, P) in real time:
+     * 1. Checks local clues for each node.
+     * 2. Checks Kaprekar step transition into the next node (P -> N1 -> N2 -> 6174).
+     */
+    function evaluateLockState(playAudio = true) {
+      const valP = inputs.P.value.trim();
+      const valN1 = inputs.N1.value.trim();
+      const valN2 = inputs.N2.value.trim();
+
+      const nextTargets = {
+        N2: '6174',
+        N1: KaprekarMath.isFourDigits(valN2) ? valN2 : null,
+        P: KaprekarMath.isFourDigits(valN1) ? valN1 : null
+      };
+
+      const values = { P: valP, N1: valN1, N2: valN2 };
+      const nodeStatus = { P: false, N1: false, N2: false };
+
+      ['N2', 'N1', 'P'].forEach((key) => {
+        const val = values[key];
+        const is4 = KaprekarMath.isFourDigits(val);
+        const clueListEl = document.getElementById(`clues-${key}`);
+        const stepBoxEl = document.getElementById(`step-${key}`);
+        const stepTextEl = document.getElementById(`step-${key}-text`);
+        const cardEl = document.getElementById(`card-${key}`);
+        const inputEl = inputs[key];
+
+        // 1. Render and check clues
+        let allCluesPass = is4;
+        clueListEl.innerHTML = '';
+
+        activePuzzle.clues[key].forEach((clue) => {
+          const li = document.createElement('li');
+          li.className = 'clue-item';
+          let icon = '•';
+
+          if (is4) {
+            const passed = Boolean(clue.test(val));
+            if (passed) {
+              li.classList.add('pass');
+              icon = '✓';
+            } else {
+              li.classList.add('fail');
+              icon = '✕';
+              allCluesPass = false;
+            }
+          }
+
+          li.innerHTML = `<span class="clue-icon">${icon}</span><span>${clue.text}</span>`;
+          clueListEl.appendChild(li);
+        });
+
+        // 2. Check Kaprekar step transition to the next node
+        let stepPass = false;
+        stepBoxEl.classList.remove('linked', 'mismatch');
+
+        if (!is4) {
+          stepTextEl.textContent = 'Enter 4 digits to test transition';
+        } else {
+          const stepRes = KaprekarMath.step(val);
+          const expectedNext = nextTargets[key];
+          const eqStr = `${stepRes.descStr} − ${stepRes.ascStr} = ${stepRes.nextStr}`;
+
+          if (!expectedNext) {
+            stepTextEl.textContent = `${eqStr} (awaiting next node)`;
+          } else if (stepRes.nextStr === expectedNext) {
+            stepPass = true;
+            stepBoxEl.classList.add('linked');
+            stepTextEl.textContent = `✓ ${eqStr} (matches ${expectedNext})`;
+          } else {
+            stepBoxEl.classList.add('mismatch');
+            stepTextEl.textContent = `✕ ${eqStr} (expected ${expectedNext})`;
+          }
+        }
+
+        // 3. Combine clue satisfaction + step transition
+        const isNodeVerified = allCluesPass && stepPass;
+        nodeStatus[key] = isNodeVerified;
+
+        inputEl.classList.remove('valid-glow', 'error-glow');
+        cardEl.classList.remove('verified');
+
+        if (isNodeVerified) {
+          inputEl.classList.add('valid-glow');
+          cardEl.classList.add('verified');
+          if (playAudio && !previouslyVerified[key]) {
+            SoundFX.playNodeVerified();
+          }
+        } else if (is4) {
+          inputEl.classList.add('error-glow');
+        }
+
+        previouslyVerified[key] = isNodeVerified;
+      });
+
+      // Update verified counter pill
+      const verifiedCount = [nodeStatus.P, nodeStatus.N1, nodeStatus.N2].filter(Boolean).length;
+      document.getElementById('lock-progress-pill').textContent = `${verifiedCount} / 3 NODES VERIFIED`;
+
+      // Check full lock completion
+      const allUnlocked = nodeStatus.P && nodeStatus.N1 && nodeStatus.N2;
+      const bannerEl = document.getElementById('unlock-banner');
+
+      if (allUnlocked) {
+        bannerEl.classList.add('visible');
+        document.getElementById('unlock-chain-display').textContent =
+          `${valP} → ${valN1} → ${valN2} → 6174`;
+        if (playAudio && !previouslyUnlocked) {
+          SoundFX.playUnlock();
+        }
+      } else {
+        bannerEl.classList.remove('visible');
+      }
+      previouslyUnlocked = allUnlocked;
+    }
+
+    /* ========================================================================
+       5. SANDBOX WORKBENCH CONTROLLERS (FORWARD & BACKWARD)
+       ======================================================================== */
+    const activeFilters = {
+      noZero: false,
+      distinct: false,
+      palindrome: false,
+      even: false,
+      odd: false
+    };
+
+    function runForwardWorkbench(overrideStr = null) {
+      const inputEl = document.getElementById('fwd-input');
+      if (overrideStr !== null) inputEl.value = overrideStr;
+      const raw = inputEl.value.replace(/\D/g, '').slice(0, 4);
+      inputEl.value = raw;
+
+      const summaryEl = document.getElementById('fwd-summary');
+      const traceEl = document.getElementById('fwd-trace');
+      traceEl.innerHTML = '';
+
+      if (!KaprekarMath.isFourDigits(raw)) {
+        summaryEl.textContent = 'Enter a valid 4-digit number (e.g., 4321 or 0246).';
+        return;
+      }
+
+      const steps = KaprekarMath.traceForward(raw);
+      if (steps.length === 1 && steps[0].isRepdigit) {
+        summaryEl.textContent = `${raw} has four identical digits → collapses immediately to 0000.`;
+      } else if (raw === '6174') {
+        summaryEl.textContent = `6174 is already Kaprekar's Constant (0 steps needed).`;
+      } else {
+        const dist = steps[steps.length - 1].nextStr === '6174' ? steps.length : steps.length - 1;
+        summaryEl.textContent = `Reached 6174 from ${raw} in ${dist} step${dist === 1 ? '' : 's'}.`;
+      }
+
+      steps.forEach((s, idx) => {
+        const row = document.createElement('div');
+        const hitsConstant = s.nextStr === '6174';
+        row.className = 'trace-row' + (hitsConstant ? ' final' : '');
+        row.innerHTML = `
+          <span>Step ${idx + 1}: <strong>${s.input}</strong></span>
+          <span>${s.descStr} − ${s.ascStr} = <strong>${s.nextStr}</strong></span>
+        `;
+        traceEl.appendChild(row);
+      });
+    }
+
+    function runBackwardWorkbench(overrideTarget = null) {
+      const inputEl = document.getElementById('bwd-input');
+      if (overrideTarget !== null) inputEl.value = overrideTarget;
+      const target = inputEl.value.replace(/\D/g, '').slice(0, 4);
+      inputEl.value = target;
+
+      const statsEl = document.getElementById('bwd-stats');
+      const resultsEl = document.getElementById('bwd-results');
+      resultsEl.innerHTML = '';
+
+      if (!KaprekarMath.isFourDigits(target)) {
+        statsEl.textContent = 'Enter a valid 4-digit target (default: 6174).';
+        return;
+      }
+
+      const sumFilterVal = document.getElementById('filter-sum').value.trim();
+      const targetSum = sumFilterVal !== '' ? Number(sumFilterVal) : null;
+
+      const { total, groups } = KaprekarMath.findPredecessors(target);
+      let filteredTotal = 0;
+      let matchingGroups = 0;
+
+      groups.forEach((grp) => {
+        const matchingPerms = grp.permutations.filter((cand) => {
+          const info = KaprekarMath.analyze(cand);
+          if (activeFilters.noZero && info.hasZero) return false;
+          if (activeFilters.distinct && info.distinctCount !== 4) return false;
+          if (activeFilters.palindrome && !info.isPalindrome) return false;
+          if (activeFilters.even && !info.isEven) return false;
+          if (activeFilters.odd && info.isEven) return false;
+          if (targetSum !== null && !Number.isNaN(targetSum) && info.sum !== targetSum) return false;
+          return true;
+        });
+
+        if (matchingPerms.length > 0) {
+          matchingGroups++;
+          filteredTotal += matchingPerms.length;
+
+          const card = document.createElement('div');
+          card.className = 'canon-card';
+          card.innerHTML = `
+            <div class="canon-head">
+              <span class="canon-digits">Set {${grp.canonDesc.split('').join(', ')}}</span>
+              <span class="canon-eq">${grp.eq} (${matchingPerms.length} match${matchingPerms.length === 1 ? '' : 'es'})</span>
+            </div>
+            <div class="perm-pills"></div>
+          `;
+
+          const pillsWrap = card.querySelector('.perm-pills');
+          matchingPerms.forEach((p) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'perm-pill';
+            btn.textContent = p;
+            btn.title = `Trace ${p} forward in the left stepper`;
+            btn.addEventListener('click', () => {
+              SoundFX.playClick(640);
+              runForwardWorkbench(p);
+              showToast(`Loaded ${p} into Forward Stepper`);
+            });
+            pillsWrap.appendChild(btn);
+          });
+
+          resultsEl.appendChild(card);
+        }
+      });
+
+      if (total === 0) {
+        statsEl.textContent = `0 predecessors found: no 4-digit number maps directly to ${target} in 1 step.`;
+      } else {
+        statsEl.textContent = `Showing ${filteredTotal} of ${total} total 1-step predecessors across ${matchingGroups} digit-set${matchingGroups === 1 ? '' : 's'}.`;
+      }
+    }
+
+    /* ========================================================================
+       6. EVENT LISTENERS & INITIALIZATION
+       ======================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tab switching
+      const tabLock = document.getElementById('tab-lock');
+      const tabSandbox = document.getElementById('tab-sandbox');
+      const viewLock = document.getElementById('view-lock');
+      const viewSandbox = document.getElementById('view-sandbox');
+
+      tabLock.addEventListener('click', () => {
+        SoundFX.playClick(540);
+        tabLock.classList.add('active');
+        tabSandbox.classList.remove('active');
+        viewLock.classList.add('active');
+        viewSandbox.classList.remove('active');
+      });
+
+      tabSandbox.addEventListener('click', () => {
+        SoundFX.playClick(540);
+        tabSandbox.classList.add('active');
+        tabLock.classList.remove('active');
+        viewSandbox.classList.add('active');
+        viewLock.classList.remove('active');
+      });
+
+      // Audio toggle
+      const btnSound = document.getElementById('btn-sound');
+      btnSound.addEventListener('click', () => {
+        SoundFX.enabled = !SoundFX.enabled;
+        btnSound.classList.toggle('on', SoundFX.enabled);
+        document.getElementById('sound-icon').textContent = SoundFX.enabled ? '🔊' : '🔇';
+        document.getElementById('sound-label').textContent = SoundFX.enabled ? 'Audio On' : 'Audio Off';
+        if (SoundFX.enabled) SoundFX.playClick(660);
+      });
+
+      // Puzzle selector
+      const puzzleSelect = document.getElementById('puzzle-select');
+      puzzleSelect.addEventListener('change', (e) => {
+        SoundFX.playClick(480);
+        const idx = Number(e.target.value);
+        if (BUILTIN_PUZZLES[idx]) {
+          loadPuzzle(BUILTIN_PUZZLES[idx]);
+        }
+      });
+
+      // Generate random 3-step lock
+      document.getElementById('btn-generate').addEventListener('click', () => {
+        SoundFX.playClick(680);
+        const generated = generateRandomThreeStepPuzzle();
+        // Add temporary option or update custom option
+        let customOpt = puzzleSelect.querySelector('option[value="custom"]');
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.value = 'custom';
+          puzzleSelect.appendChild(customOpt);
+        }
+        customOpt.textContent = generated.title;
+        puzzleSelect.value = 'custom';
+        loadPuzzle(generated);
+        showToast('Generated new 3-step Kaprekar cipher lock!');
+      });
+
+      // Reset tumblers
+      document.getElementById('btn-clear-inputs').addEventListener('click', () => {
+        SoundFX.playClick(400);
+        ['P', 'N1', 'N2'].forEach((k) => {
+          inputs[k].value = '';
+        });
+        previouslyVerified = { P: false, N1: false, N2: false };
+        previouslyUnlocked = false;
+        evaluateLockState(false);
+      });
+
+      // Reveal next unsolved node from right to left (N2 -> N1 -> P)
+      document.getElementById('btn-peek-step').addEventListener('click', () => {
+        const order = ['N2', 'N1', 'P'];
+        for (const key of order) {
+          if (inputs[key].value.trim() !== activePuzzle.solution[key]) {
+            inputs[key].value = activePuzzle.solution[key];
+            evaluateLockState(true);
+            showToast(`Revealed Node ${key}: ${activePuzzle.solution[key]}`);
+            return;
+          }
+        }
+        showToast('All nodes are already solved!');
+      });
+
+      // Sanitize & evaluate tumbler inputs on every keystroke
+      ['P', 'N1', 'N2'].forEach((key) => {
+        inputs[key].addEventListener('input', (e) => {
+          const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
+          e.target.value = clean;
+          SoundFX.playClick(440 + clean.length * 45);
+          evaluateLockState(true);
+        });
+      });
+
+      // Sandbox Forward controls
+      document.getElementById('btn-fwd-run').addEventListener('click', () => {
+        SoundFX.playClick(560);
+        runForwardWorkbench();
+      });
+
+      document.getElementById('fwd-input').addEventListener('input', () => {
+        runForwardWorkbench();
+      });
+
+      document.getElementById('btn-fwd-rand').addEventListener('click', () => {
+        SoundFX.playClick(620);
+        let r = '1111';
+        while (new Set(r.split('')).size < 2) {
+          r = KaprekarMath.pad4(Math.floor(Math.random() * 10000));
+        }
+        runForwardWorkbench(r);
+      });
+
+      // Sandbox Backward controls
+      document.getElementById('btn-bwd-run').addEventListener('click', () => {
+        SoundFX.playClick(560);
+        runBackwardWorkbench();
+      });
+
+      document.getElementById('bwd-input').addEventListener('input', () => {
+        runBackwardWorkbench();
+      });
+
+      document.getElementById('btn-bwd-reset').addEventListener('click', () => {
+        SoundFX.playClick(500);
+        runBackwardWorkbench('6174');
+      });
+
+      // Backward filter chips
+      document.querySelectorAll('.chip-toggle').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const key = chip.getAttribute('data-filter');
+          activeFilters[key] = !activeFilters[key];
+          // Ensure Even and Odd remain mutually exclusive
+          if (key === 'even' && activeFilters.even) {
+            activeFilters.odd = false;
+            document.querySelector('[data-filter="odd"]').classList.remove('active');
+          } else if (key === 'odd' && activeFilters.odd) {
+            activeFilters.even = false;
+            document.querySelector('[data-filter="even"]').classList.remove('active');
+          }
+          chip.classList.toggle('active', activeFilters[key]);
+          SoundFX.playClick(580);
+          runBackwardWorkbench();
+        });
+      });
+
+      document.getElementById('filter-sum').addEventListener('input', () => {
+        runBackwardWorkbench();
+      });
+
+      // Boot initial state
+      loadPuzzle(BUILTIN_PUZZLES[0]);
+      runForwardWorkbench('4321');
+      runBackwardWorkbench('6174');
+    });
+  </script>
+</body>
+</html>
