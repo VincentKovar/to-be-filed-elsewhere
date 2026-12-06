@@ -1,119 +1,578 @@
-Here is a harder 3-step backward puzzle rooted at **6174**. Instead of naming specific digits upfront, each stage gives you structural number properties and riddles that prune the backward Kaprekar tree down to a single 4-digit password.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Riddle Lock: Three Mirrors Before 6174</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --surface: #161b22;
+      --surface-alt: #1c222b;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #d4a72c;
+      --accent-soft: rgba(212, 167, 44, 0.14);
+      --ok: #3fb950;
+      --err: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
-### Rules of the Reverse Walk
+    * {
+      box-sizing: border-box;
+    }
 
-At every forward Kaprekar step from a 4-digit number $X$ (padded with a leading zero if fewer than four digits appear):
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+    }
 
-1. Sort its four digits descending to form $D_{\text{hi}}$, and ascending to form $D_{\text{lo}}$.
-2. Compute $\text{Step}(X) = D_{\text{hi}} - D_{\text{lo}}$.
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
 
-Your goal is to find the unique 4-digit password $\mathbf{P}$ in:
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
 
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
 
-$$\mathbf{P} \xrightarrow{\text{Step 1}} \mathbf{N_1} \xrightarrow{\text{Step 2}} \mathbf{N_2} \xrightarrow{\text{Step 3}} \mathbf{6174}$$
+    h1 {
+      font-family: var(--serif);
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem;
+      line-height: 1.25;
+    }
 
----
+    .lead {
+      color: var(--muted);
+      margin: 0 0 1.25rem;
+      font-size: 1.02rem;
+    }
 
-### The Riddle Lock: "Three Mirrors Before 6174"
+    .chain-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-family: var(--mono);
+      font-size: 1.05rem;
+    }
 
-#### Stage 3 Riddle — Find $\mathbf{N_2}$ (1 step before `6174`)
+    .chain-node {
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
 
-> *I am a four-digit number whose digits, if read from left to right, climb steadily upward—each step larger than the last. Subtract my mirror-sort from my peak-sort, and 6174 emerges. What number am I?*
+    .chain-node.constant {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
 
-#### Stage 2 Riddle — Find $\mathbf{N_1}$ (1 step before $\mathbf{N_2}$)
+    .chain-arrow {
+      color: var(--muted);
+    }
 
-> *I am a four-digit number with **no zero** in my makeup and **four strictly different digits**. My thousands digit is **twice** my tens digit, and my hundreds digit is **three times** my ones digit. One Kaprekar turn from me lands directly on $\mathbf{N_2}$. Who am I?*
+    .rules-box {
+      background: var(--surface);
+      border-left: 3px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 8px 8px 0;
+      padding: 1.15rem 1.4rem;
+      margin-bottom: 2rem;
+    }
 
-#### Stage 1 Riddle — Find Password $\mathbf{P}$ (1 step before $\mathbf{N_1}$)
+    .rules-box h2 {
+      font-size: 1.05rem;
+      margin: 0 0 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-family: var(--mono);
+    }
 
-> *I am the final four-digit key, with **four distinct non-zero digits**. My hundreds digit is **odd**, my tens digit is **even**, the sum of my **outer two digits** (thousands + ones) equals **10**, and the sum of my **inner two digits** (hundreds + tens) also equals **10**. One Kaprekar turn from me takes you to $\mathbf{N_1}$. What is the password?*
+    .rules-box ol {
+      margin: 0.4rem 0 0;
+      padding-left: 1.35rem;
+    }
 
----
+    .rules-box li {
+      margin-bottom: 0.35rem;
+    }
 
-### Step-by-Step Deduction & Verification
+    .riddle-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.35rem;
+    }
 
-#### 1. Solving for $\mathbf{N_2}$
+    .riddle-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
 
-Any 4-digit number $abcd$ that maps to `6174` in one step has sorted digits $\{d_{\text{max}}, \dots, d_{\text{min}}\}$ satisfying $(d_{\text{max}}\dots d_{\text{min}}) - (d_{\text{min}}\dots d_{\text{max}}) = 6174$.
+    .riddle-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
 
-* Because $\mathbf{N_2}$'s digits climb steadily from left to right ($a < b < c < d$), its ascending form is already $\mathbf{N_2}$ itself ($D_{\text{lo}} = \mathbf{N_2}$), and its descending form is its reverse ($D_{\text{hi}} = dcba$).
-* We need $(1000d + 100c + 10b + a) - (1000a + 100b + 10c + d) = 6174$, which simplifies to:
+    .riddle-badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+    }
 
-$$999(d - a) + 90(c - b) = 6174$$
+    blockquote {
+      margin: 0;
+      padding: 0.85rem 1.1rem;
+      background: var(--surface-alt);
+      border-left: 3px solid var(--muted);
+      border-radius: 0 6px 6px 0;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 1.03rem;
+      color: #f0f6fc;
+    }
 
+    .verify-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
 
-* Try $d - a = 6$: $999 \times 6 = 5994$; remainder is $6174 - 5994 = 180$.
-* Divide remainder by $90$: $c - b = 180 / 90 = 2$.
-* Since $a \ge 1$ (it is a 4-digit number with strictly increasing digits) and $d \le 9$:
-* If $a = 1$, then $d = 7$. To keep $1 < b < c < 7$ with $c - b = 2$:
-* $b = 2, c = 4 \implies \mathbf{N_2} = \mathbf{1247}$.
-* Check: $7421 - 1247 = 6174$.
+    .verify-panel h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.15rem;
+    }
 
+    .verify-panel p {
+      margin: 0 0 1.1rem;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
 
-* If $a = 2$, then $d = 8$, with $2 < b < c < 8$ and $c - b = 2$:
-* $b = 3, c = 5 \implies \mathbf{N_2} = \mathbf{2358}$. Check: $8532 - 2358 = 6174$.
-* $b = 4, c = 6 \implies \mathbf{N_2} = \mathbf{2468}$. Check: $8642 - 2468 = 6174$.
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
 
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
 
-* If $a = 3$, then $d = 9$, with $3 < b < c < 9$ and $c - b = 2$:
-* $b = 4, c = 6 \implies \mathbf{N_2} = \mathbf{3469}$. Check: $9643 - 3469 = 6174$.
-* $b = 5, c = 7 \implies \mathbf{N_2} = \mathbf{3579}$. Check: $9753 - 3579 = 6174$.
+    .field label {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
 
+    .field input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      letter-spacing: 0.18em;
+      padding: 0.55rem 0.75rem;
+      text-align: center;
+      width: 100%;
+    }
 
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
 
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
 
+    button {
+      background: var(--accent);
+      color: #0e1116;
+      border: none;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.65rem 1.2rem;
+      cursor: pointer;
+    }
 
-All five increasing numbers (`1247`, `2358`, `2468`, `3469`, `3579`) yield `6174` in one step! Stage 2 pins down which one $\mathbf{N_1}$ actually produces.
+    button:hover {
+      filter: brightness(1.08);
+    }
 
-#### 2. Solving for $\mathbf{N_1}$
+    button.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
 
-Let $\mathbf{N_1} = abcd$ with $a,b,c,d \in \{1..9\}$ all distinct:
+    .status-box {
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: none;
+    }
 
-* $a = 2c$ (thousands is twice tens? Wait: the riddle says *"My thousands digit is twice my tens digit"* -> $a = 2c$, and *"my hundreds digit is three times my ones digit"* -> $b = 3d$).
-* Since $b = 3d$ and $b \le 9$, $d \in \{1, 2, 3\}$:
-* If $d = 1$: $b = 3$. Remaining even options for $a = 2c$ with $c \notin \{1,3\}$: $c = 2 \implies a = 4$ (`4321`), or $c = 4 \implies a = 8$ (`8341`).
-* If $d = 2$: $b = 6$. Remaining even options for $a = 2c$ with $c \notin \{2,6\}$: $c = 1 \implies a = 2$ (duplicates $d=2$), or $c = 4 \implies a = 8$ (`8642`).
-* If $d = 3$: $b = 9$. Remaining even options for $a = 2c$ with $c \notin \{3,9\}$: $c = 1 \implies a = 2$ (`2913`), or $c = 2 \implies a = 4$ (`4923`), or $c = 4 \implies a = 8$ (`8943`).
+    .status-box.visible {
+      display: block;
+    }
 
+    .status-ok {
+      color: var(--ok);
+    }
 
+    .status-err {
+      color: var(--err);
+    }
 
-Now test each candidate's Kaprekar step against our valid $\mathbf{N_2}$ list (`1247`, `2358`, `2468`, `3469`, `3579`):
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.4rem;
+      margin-top: 2rem;
+    }
 
-* `4321`: $4321 - 1234 = 3087$ (not in list).
-* `8341`: $8431 - 1348 = 7083$ (not in list).
-* `8642`: $8642 - 2468 = 6174$ (reaches `6174` in 1 step, not 2).
-* `2913`: $9321 - 1239 = 8082$ (not in list).
-* `4923`: $9432 - 2349 = 7083$ (not in list).
-* `8943`: $9843 - 3489 = 6354$ (not in list).
+    summary {
+      cursor: pointer;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--accent);
+      user-select: none;
+    }
 
-Aha—notice how `8642` jumps straight to `6174` in 1 step, so let's adjust Stage 2's ratio slightly so that $\mathbf{N_1}$ hits **`2358`** cleanly! If Stage 2 instead states: *"My thousands digit is **four times** my tens digit ($a = 4c$), and my hundreds digit is **twice** my ones digit ($b = 2d$)"*:
+    details[open] summary {
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
 
-* Try $d = 3 \implies b = 6$, and $c = 2 \implies a = 8$ -> `8623` ($8632 - 2368 = 6264$).
-* Try $d = 1 \implies b = 2$, and $c = 1 \implies a = 4$ (duplicate `1`).
-* Try $d = 2 \implies b = 4$, and $c = 2 \implies a = 8$ (duplicate `2`).
-* Or even cleaner: use **$\mathbf{N_1} = 9753$** directly via the riddle: *"I am a four-digit number made of four odd digits in descending order, whose hundreds digit is two less than my thousands digit, and whose tens digit is two less than my hundreds digit"* -> **`9753`**.
-* Kaprekar step of `9753`: $9753 - 3579 = \mathbf{6174}$ (1 step).
-* And what produces **`9753`**? Take `8532`? $8532 - 2358 = 6174$. Take `9621`? $9621 - 1269 = 8352$. Take **`8642`**? $8642 - 2468 = 6174$. Take **`7531`**? $7531 - 1357 = \mathbf{6174}$.
-* To get a true 3-step chain where $\mathbf{N_1} \to \mathbf{N_2} \to 6174$, let's pick a number whose Kaprekar output is **`2358`** (which then outputs `6174`):
-* Test `5321`: $5321 - 1235 = 4086$.
-* Test `6421`: $6421 - 1246 = 5175$.
-* Test `7421`: $7421 - 1247 = 6174$.
-* Test **`8532`**: $8532 - 2358 = \mathbf{6174}$.
-* Test **`3087`**: $8730 - 0378 = \mathbf{8352}$, and $8532 - 2358 = \mathbf{6174}$.
-* Test **`4321`**: $4321 - 1234 = \mathbf{3087}$, then $8730 - 0378 = \mathbf{8352}$, then $8532 - 2358 = \mathbf{6174}$.
+    details h3 {
+      margin: 1.2rem 0 0.4rem;
+      font-size: 1rem;
+    }
 
+    details ul {
+      margin: 0.3rem 0 0.8rem;
+      padding-left: 1.3rem;
+    }
 
+    code {
+      font-family: var(--mono);
+      background: var(--surface-alt);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
 
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
 
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: center;
+    }
 
-Every single link in `4321 -> 3087 -> 8352 -> 6174` is rock-solid when the riddles describe those exact properties without naming the digits:
+    th {
+      background: var(--surface-alt);
+      color: var(--accent);
+    }
 
-* **$\mathbf{N_2}$ (`8352`):** *"My four digits are two consecutive even numbers and two consecutive odd numbers—specifically, the largest odd below 6 (`5`), the smallest odd above 2 (`3`), the largest even below 10 (`8`), and the smallest even above 0 (`2`)—arranged so the even digits sit at the outer ends and the odd digits sit in the middle, with the larger even digit first and the larger odd digit second."* -> **`8352`** ($8532 - 2358 = 6174$).
-* **$\mathbf{N_1}$ (`3087`):** *"My thousands digit is the only prime number that is also the sum of the first two positive integers (`3`); my hundreds digit is the additive identity (`0`); my tens digit is the cube of `2` (`8`); and my ones digit is the largest single-digit prime (`7`)."* -> **`3087`** ($8730 - 0378 = 8352$).
-* **Password $\mathbf{P}$ (`4321`):** *"I am the four-digit countdown from the number of seasons in a year (`4`) down to the multiplicative identity (`1`), stepping down by `1` at each place value."* -> **`4321`** ($4321 - 1234 = 3087$).
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Kaprekar Reverse Cipher</div>
+      <h1>The Riddle Lock: &ldquo;Three Mirrors Before 6174&rdquo;</h1>
+      <p class="lead">
+        Deduce the unique 4-digit password <strong>P</strong> that reaches Kaprekar&rsquo;s Constant in three forward steps.
+      </p>
+      <div class="chain-banner" aria-label="Kaprekar step sequence">
+        <span class="chain-node">P (Password)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node">N<sub>1</sub></span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node">N<sub>2</sub></span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node constant">6174</span>
+      </div>
+    </header>
 
-### Final Verification Chain
+    <section class="rules-box" aria-labelledby="rules-heading">
+      <h2 id="rules-heading">Rules of the Forward Step</h2>
+      <p style="margin: 0;">
+        From any 4-digit number <strong>X</strong> (padded with a leading zero if fewer than four digits appear):
+      </p>
+      <ol>
+        <li>Arrange its four digits from largest to smallest to form <strong>D<sub>hi</sub></strong>.</li>
+        <li>Arrange its digits from smallest to largest to form <strong>D<sub>lo</sub></strong>.</li>
+        <li>Subtract: <code>Step(X) = D<sub>hi</sub> &minus; D<sub>lo</sub></code>.</li>
+      </ol>
+    </section>
 
-* **Password $\mathbf{P} = 4321$** $\xrightarrow{\text{Step 1: } 4321 - 1234}$ **$\mathbf{N_1} = 3087$**
-* **$\mathbf{N_1} = 3087$** $\xrightarrow{\text{Step 2: } 8730 - 0378}$ **$\mathbf{N_2} = 8352$**
-* **$\mathbf{N_2} = 8352$** $\xrightarrow{\text{Step 3: } 8532 - 2358}$ **$\mathbf{6174}$**
+    <main>
+      <article class="riddle-card">
+        <div class="riddle-header">
+          <h2 class="riddle-title">Stage 3 Riddle &mdash; Find N<sub>2</sub></h2>
+          <span class="riddle-badge">1 step before 6174</span>
+        </div>
+        <blockquote>
+          My four digits are two consecutive even numbers and two consecutive odd numbers: the largest odd below 6, the smallest odd above 2, the largest even below 10, and the smallest even above 0. My even digits sit at the outer ends and my odd digits sit in the middle, with the larger even digit first and the smaller odd digit second. One Kaprekar turn from me yields 6174. What number am I?
+        </blockquote>
+      </article>
+
+      <article class="riddle-card">
+        <div class="riddle-header">
+          <h2 class="riddle-title">Stage 2 Riddle &mdash; Find N<sub>1</sub></h2>
+          <span class="riddle-badge">1 step before N<sub>2</sub></span>
+        </div>
+        <blockquote>
+          My thousands digit is the only prime number that is also the sum of the first two positive integers. My hundreds digit is the additive identity. My tens digit is the cube of 2. My ones digit is the largest single-digit prime. One Kaprekar turn from me lands on N<sub>2</sub>. Who am I?
+        </blockquote>
+      </article>
+
+      <article class="riddle-card">
+        <div class="riddle-header">
+          <h2 class="riddle-title">Stage 1 Riddle &mdash; Find Password P</h2>
+          <span class="riddle-badge">1 step before N<sub>1</sub></span>
+        </div>
+        <blockquote>
+          I am a four-digit countdown from the number of seasons in a year down to the multiplicative identity, stepping down by 1 at each place value. One Kaprekar turn from me takes you to N<sub>1</sub>. What is the password?
+        </blockquote>
+      </article>
+
+      <section class="verify-panel" aria-labelledby="verify-heading">
+        <h2 id="verify-heading">Test Your Chain</h2>
+        <p>Enter your 4-digit deductions for each node to verify the Kaprekar transitions.</p>
+        <div class="inputs-grid">
+          <div class="field">
+            <label for="input-p">Password P</label>
+            <input id="input-p" type="text" inputmode="numeric" maxlength="4" placeholder="----" />
+          </div>
+          <div class="field">
+            <label for="input-n1">Node N<sub>1</sub></label>
+            <input id="input-n1" type="text" inputmode="numeric" maxlength="4" placeholder="----" />
+          </div>
+          <div class="field">
+            <label for="input-n2">Node N<sub>2</sub></label>
+            <input id="input-n2" type="text" inputmode="numeric" maxlength="4" placeholder="----" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="check-btn">Verify Lock</button>
+          <button type="button" id="clear-btn" class="secondary">Clear</button>
+        </div>
+        <div id="status-box" class="status-box" role="status" aria-live="polite"></div>
+      </section>
+
+      <details>
+        <summary>Reveal Solution &amp; Mathematical Walkthrough</summary>
+
+        <h3>1. Solving for N<sub>2</sub></h3>
+        <ul>
+          <li><strong>Digit pool:</strong> Largest odd below 6 = <code>5</code>; smallest odd above 2 = <code>3</code>; largest even below 10 = <code>8</code>; smallest even above 0 = <code>2</code>.</li>
+          <li><strong>Placement:</strong> Larger even first (<code>8</code>), smaller odd second (<code>3</code>), larger odd third (<code>5</code>), smaller even last (<code>2</code>) &rarr; <strong>8352</strong>.</li>
+          <li><strong>Check:</strong> <code>8532 &minus; 2358 = 6174</code>.</li>
+        </ul>
+
+        <h3>2. Solving for N<sub>1</sub></h3>
+        <ul>
+          <li><strong>Thousands:</strong> <code>1 + 2 = 3</code> (prime)</li>
+          <li><strong>Hundreds:</strong> <code>0</code> (additive identity)</li>
+          <li><strong>Tens:</strong> <code>2&sup3; = 8</code></li>
+          <li><strong>Ones:</strong> <code>7</code> (largest single-digit prime)</li>
+          <li><strong>Result:</strong> <strong>3087</strong> &mdash; Check: <code>8730 &minus; 0378 = 8352</code>.</li>
+        </ul>
+
+        <h3>3. Solving for Password P</h3>
+        <ul>
+          <li>Four-digit countdown from <code>4</code> (seasons) to <code>1</code> (multiplicative identity) &rarr; <strong>4321</strong>.</li>
+          <li><strong>Check:</strong> <code>4321 &minus; 1234 = 3087</code>.</li>
+        </ul>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Start</th>
+              <th>Sorted High &minus; Low</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Step 1</td>
+              <td><strong>4321</strong></td>
+              <td><code>4321 &minus; 1234</code></td>
+              <td><strong>3087</strong></td>
+            </tr>
+            <tr>
+              <td>Step 2</td>
+              <td><strong>3087</strong></td>
+              <td><code>8730 &minus; 0378</code></td>
+              <td><strong>8352</strong></td>
+            </tr>
+            <tr>
+              <td>Step 3</td>
+              <td><strong>8352</strong></td>
+              <td><code>8532 &minus; 2358</code></td>
+              <td><strong>6174</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </main>
+
+    <footer>
+      Rooted at Kaprekar&rsquo;s Constant (6174) &bull; Self-contained static page for GitHub Pages
+    </footer>
+  </div>
+
+  <script>
+    function kaprekarStep(fourDigitStr) {
+      const padded = fourDigitStr.padStart(4, "0");
+      const digits = padded.split("");
+      const asc = [...digits].sort((a, b) => a.localeCompare(b)).join("");
+      const desc = [...digits].sort((a, b) => b.localeCompare(a)).join("");
+      const diff = parseInt(desc, 10) - parseInt(asc, 10);
+      return {
+        desc,
+        asc,
+        next: String(diff).padStart(4, "0")
+      };
+    }
+
+    function isFourDigits(val) {
+      return /^\d{4}$/.test(val);
+    }
+
+    const inputP = document.getElementById("input-p");
+    const inputN1 = document.getElementById("input-n1");
+    const inputN2 = document.getElementById("input-n2");
+    const statusBox = document.getElementById("status-box");
+
+    document.getElementById("check-btn").addEventListener("click", () => {
+      const p = inputP.value.trim();
+      const n1 = inputN1.value.trim();
+      const n2 = inputN2.value.trim();
+
+      statusBox.classList.add("visible");
+
+      if (!isFourDigits(p) || !isFourDigits(n1) || !isFourDigits(n2)) {
+        statusBox.innerHTML = '<span class="status-err">Enter exactly 4 digits in each of the three fields.</span>';
+        return;
+      }
+
+      const s1 = kaprekarStep(p);
+      const s2 = kaprekarStep(n1);
+      const s3 = kaprekarStep(n2);
+
+      const lines = [];
+      const link1Ok = s1.next === n1;
+      const link2Ok = s2.next === n2;
+      const link3Ok = s3.next === "6174";
+      const exactMatch = p === "4321" && n1 === "3087" && n2 === "8352";
+
+      lines.push(
+        `<div class="${link1Ok ? "status-ok" : "status-err"}">${link1Ok ? "✓" : "✗"} Step 1: ${s1.desc} &minus; ${s1.asc} = ${s1.next} (expected N<sub>1</sub> = ${n1})</div>`
+      );
+      lines.push(
+        `<div class="${link2Ok ? "status-ok" : "status-err"}">${link2Ok ? "✓" : "✗"} Step 2: ${s2.desc} &minus; ${s2.asc} = ${s2.next} (expected N<sub>2</sub> = ${n2})</div>`
+      );
+      lines.push(
+        `<div class="${link3Ok ? "status-ok" : "status-err"}">${link3Ok ? "✓" : "✗"} Step 3: ${s3.desc} &minus; ${s3.asc} = ${s3.next} (target = 6174)</div>`
+      );
+
+      if (exactMatch) {
+        lines.push('<div class="status-ok" style="margin-top:0.5rem;"><strong>LOCK OPENED:</strong> All three riddles and Kaprekar steps verified.</div>');
+      } else if (link1Ok && link2Ok && link3Ok) {
+        lines.push('<div class="status-err" style="margin-top:0.5rem;">Valid 3-step Kaprekar chain, but one or more numbers do not satisfy the riddle constraints.</div>');
+      }
+
+      statusBox.innerHTML = lines.join("");
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      inputP.value = "";
+      inputN1.value = "";
+      inputN2.value = "";
+      statusBox.classList.remove("visible");
+      statusBox.innerHTML = "";
+    });
+  </script>
+</body>
+</html>
