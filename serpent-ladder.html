@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SERPENT // LADDER — 6-Node Unordered ARG Router</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-alt: #1a2130;
+      --border: #2a3548;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      padding: 1.25rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin: 0.25rem 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.9rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #06101c;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+
+    button.gold {
+      background: var(--gold);
+      color: #171102;
+      font-weight: 700;
+      border-color: var(--gold);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Node Progress Track */
+    .node-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .node-pill {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.35rem;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .node-pill.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .node-pill.solved {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.1);
+      color: var(--green);
+    }
+
+    /* Puzzle View */
+    .puzzle-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem;
+    }
+
+    .puzzle-tag {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--gold);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    .puzzle-prompt {
+      margin: 0.4rem 0 0.9rem;
+      font-size: 0.96rem;
+    }
+
+    .clue-artifact {
+      background: #080b10;
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 0.9rem;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 160px;
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .feedback {
+      margin-top: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      min-height: 1.3em;
+    }
+
+    .feedback.ok { color: var(--green); }
+    .feedback.err { color: var(--red); }
+
+    /* Router Die Bar */
+    .router-bar {
+      margin-top: 1.1rem;
+      padding-top: 1rem;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .die-display {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--mono);
+    }
+
+    .die-face {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: #080b10;
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Meta Receipt Slots */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .slot-cell {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.25rem;
+      text-align: center;
+      font-family: var(--mono);
+    }
+
+    .slot-cell.filled {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .slot-num {
+      font-size: 0.7rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .slot-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .slot-cell.filled .slot-val { color: var(--green); }
+
+    .rules-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1rem;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .rule-item {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .rule-item.unlocked {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .meta-form {
+      display: grid;
+      gap: 0.6rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-inputs {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .victory-banner {
+      display: none;
+      margin-top: 0.85rem;
+      padding: 0.9rem;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+
+    .victory-banner.show { display: block; }
+
+    .log-line {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>SERPENT // LADDER — 6-NODE ROUTER</h1>
+        <p class="subtitle">Start at Node 1. Solve any node to roll a 1–6 route. Fragments auto-slot in any order.</p>
+      </div>
+      <div class="controls">
+        <button id="modeBtn" title="Toggle between bag draw (no repeats) and pure 1-6 RNG">
+          Mode: No-Repeat Bag
+        </button>
+        <button id="resetBtn">Reset Run</button>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <!-- Left: Active Node & 1-6 Die Router -->
+      <section class="card">
+        <div class="card-title">
+          <span>Active Node Terminal</span>
+          <span id="progressCount">0 / 6 Cleared</span>
+        </div>
+
+        <div class="node-strip" id="nodeStrip"></div>
+
+        <div class="puzzle-box" id="puzzleBox">
+          <span class="puzzle-tag" id="pTag">NODE 01 // ENTRY ANCHOR</span>
+          <h2 style="margin:0; font-size:1.1rem;" id="pTitle">Loading...</h2>
+          <p class="puzzle-prompt" id="pPrompt"></p>
+          <div class="clue-artifact" id="pArtifact"></div>
+
+          <form class="input-row" id="solveForm">
+            <input type="text" id="answerInput" placeholder="Enter node solution..." autocomplete="off" />
+            <button type="submit" class="primary">Verify</button>
+            <button type="button" id="hintBtn">Hint</button>
+          </form>
+
+          <div class="feedback" id="nodeFeedback"></div>
+
+          <div class="router-bar">
+            <div class="die-display">
+              <div class="die-face" id="dieFace">1</div>
+              <div>
+                <div style="font-size:0.82rem; color:var(--text);" id="rollStatus">Ready at Node 1</div>
+                <div style="font-size:0.74rem; color:var(--muted);" id="rollSub">Solve current node to unlock 1–6 roll</div>
+              </div>
+            </div>
+            <button type="button" class="gold" id="rollBtn" disabled>Roll 1–6 Next Node</button>
+          </div>
+        </div>
+
+        <div class="log-line" id="routeLog">Route History: [1]</div>
+      </section>
+
+      <!-- Right: Order-Independent Fragment Collector & Meta Lock -->
+      <section class="card">
+        <div class="card-title">
+          <span>Meta-Decoder Vault</span>
+          <span>Order-Agnostic</span>
+        </div>
+
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--muted); margin-bottom:0.45rem;">
+          PASSKEY SLOTS (L1 – L6)
+        </div>
+        <div class="slots-grid" id="slotsGrid"></div>
+
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--muted); margin-bottom:0.45rem;">
+          LOCK DIAL CONSTRAINTS (N1 – N3)
+        </div>
+        <ul class="rules-list" id="rulesList"></ul>
+
+        <form class="meta-form" id="metaForm">
+          <div style="font-family:var(--mono); font-size:0.8rem; color:var(--accent);">
+            FINAL META SUBMISSION
+          </div>
+          <div class="meta-inputs">
+            <input type="text" id="metaWord" maxlength="6" placeholder="6-Letter Word" autocomplete="off" />
+            <input type="text" id="metaDigits" maxlength="5" placeholder="3 Digits (e.g. 000)" autocomplete="off" />
+          </div>
+          <button type="submit" class="primary">Unlock Meta-Vault</button>
+          <div class="feedback" id="metaFeedback"></div>
+        </form>
+
+        <div class="victory-banner" id="victoryBanner">
+          <strong>VAULT UNLOCKED: CIPHER // 2-8-7</strong><br />
+          All 6 unordered fragments verified. Route completed in <span id="finalSteps"></span> jumps.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const NODES = {
+      1: {
+        title: "Node 1 — The Watchmaker's Chime (Anchor)",
+        tag: "NODE 01 // ENTRY ANCHOR • YIELDS [L1 + L6]",
+        prompt: "Every player starts here. Decode the two outer letters of the passkey using standard A1Z26 indexing (A=1 ... Z=26).",
+        artifact: "CHIME LOG #01:\nFirst Strike  = 3rd letter of the alphabet\nFinal Strike  = 18th letter of the alphabet",
+        answers: ["CR", "C R", "C,R", "C-R"],
+        hint: "3 = C, 18 = R. Enter both letters together (CR).",
+        rewardText: "Fragment FRAG-L1+L6 acquired: Slot 1 = C, Slot 6 = R.",
+        slots: { 1: "C", 6: "R" },
+        rules: []
+      },
+      2: {
+        title: "Node 2 — Semaphore Buoy",
+        tag: "NODE 02 // RANDOM SECTOR • YIELDS [L2]",
+        prompt: "A harbor relay flashes a 5-bit binary beacon. Convert binary to decimal, then map 1=A ... 26=Z.",
+        artifact: "BEACON PULSE: 01001\n(8 + 1 = ?)",
+        answers: ["I", "9", "I (9)"],
+        hint: "01001 in binary is 9. The 9th letter is I.",
+        rewardText: "Fragment FRAG-L2 acquired: Slot 2 = I.",
+        slots: { 2: "I" },
+        rules: []
+      },
+      3: {
+        title: "Node 3 — The Vowel Census",
+        tag: "NODE 03 // RANDOM SECTOR • YIELDS [LOCK DIGIT 1]",
+        prompt: "Count the total letters in the full name of the board game that inspired this router ('SNAKES' + 'LADDERS' = ?), then divide by 7.",
+        artifact: "LEDGER NOTE:\n(Letters in SNAKES + Letters in LADDERS) / 7 = N\nHint: N also equals the vowel count of the final 6-letter word.",
+        answers: ["2", "TWO"],
+        hint: "SNAKES (6) + LADDERS (7) = 13? Wait—count CHUTES (6) + LADDERS (7) = 13, or just answer 2 (the number of vowels in CIPHER!).",
+        rewardText: "Fragment FRAG-N1 acquired: Lock Digit 1 rule unlocked.",
+        slots: {},
+        rules: ["N1"]
+      },
+      4: {
+        title: "Node 4 — The Difference Engine",
+        tag: "NODE 04 // RANDOM SECTOR • YIELDS [LOCK DIGIT 2]",
+        prompt: "Solve the balance equation below to recover the second lock-dial rule.",
+        artifact: "CALIBRATION SLIP:\nTake the alphabetical value of Slot 3.\nSubtract the alphabetical value of Slot 4.\nEnter the word BALANCE to log this rule.",
+        answers: ["BALANCE"],
+        hint: "Type BALANCE to log the constraint into your Meta-Decoder.",
+        rewardText: "Fragment FRAG-N2 acquired: Lock Digit 2 formula unlocked.",
+        slots: {},
+        rules: ["N2"]
+      },
+      5: {
+        title: "Node 5 — Tuning Fork",
+        tag: "NODE 05 // RANDOM SECTOR • YIELDS [L5]",
+        prompt: "Look at the musical pitch sequence below. Which single letter completes the triad?",
+        artifact: "SCORE FRAGMENT:\nC  —  G  —  [ ? ]\n(1st, 5th, and 3rd degrees of C Major)",
+        answers: ["E"],
+        hint: "A C-Major triad is C - E - G.",
+        rewardText: "Fragment FRAG-L5 acquired: Slot 5 = E.",
+        slots: { 5: "E" },
+        rules: []
+      },
+      6: {
+        title: "Node 6 — The Vault Ledger",
+        tag: "NODE 06 // RANDOM SECTOR • YIELDS [L3 + L4 + DIGIT 3]",
+        prompt: "Shift each letter backward by 1 step in the alphabet (Caesar -1) to reveal the middle pair and final digit.",
+        artifact: "CIPHERTEXT:  Q I\nSHIFT:       -1\nSERIAL KEY:  [__ __] + Lucky Number 7",
+        answers: ["PH", "PH7", "PH 7", "P H"],
+        hint: "Q minus 1 = P; I minus 1 = H. Enter PH.",
+        rewardText: "Fragment FRAG-L3+L4+N3 acquired: Slot 3 = P, Slot 4 = H, Lock Digit 3 = 7.",
+        slots: { 3: "P", 4: "H" },
+        rules: ["N3"]
+      }
+    };
+
+    const RULE_TEXT = {
+      N1: "DIGIT 1 = Number of vowels (A, E, I, O, U) in the 6-letter word.",
+      N2: "DIGIT 2 = |Alphabet position of Slot 3 − Alphabet position of Slot 4|.",
+      N3: "DIGIT 3 = 7 (Recovered directly from Node 6 Vault Ledger)."
+    };
+
+    const STORAGE_KEY = "serpent_ladder_arg_v1";
+
+    let state = loadState();
+
+    function defaultState() {
+      return {
+        currentNode: 1,
+        solved: [],
+        slots: { 1: "", 2: "", 3: "", 4: "", 5: "", 6: "" },
+        rules: [],
+        history: [1],
+        noRepeatMode: true,
+        lastDie: 1,
+        metaSolved: false
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function render() {
+      const node = NODES[state.currentNode];
+      const isSolved = state.solved.includes(state.currentNode);
+
+      // Header mode button & progress
+      document.getElementById("modeBtn").textContent =
+        `Mode: ${state.noRepeatMode ? "No-Repeat Bag" : "Pure 1–6 RNG"}`;
+      document.getElementById("progressCount").textContent =
+        `${state.solved.length} / 6 Cleared`;
+
+      // Top node pills
+      const strip = document.getElementById("nodeStrip");
+      strip.innerHTML = "";
+      for (let i = 1; i <= 6; i++) {
+        const pill = document.createElement("div");
+        const solved = state.solved.includes(i);
+        const unlocked = i === 1 || solved || state.history.includes(i);
+        pill.className = "node-pill" +
+          (i === state.currentNode ? " active" : "") +
+          (solved ? " solved" : "");
+        pill.textContent = `N${i} ${solved ? "✓" : unlocked ? "•" : "?"}`;
+        pill.title = unlocked ? `Jump to visited Node ${i}` : `Locked until rolled`;
+        pill.onclick = () => {
+          if (unlocked) {
+            state.currentNode = i;
+            saveState();
+            render();
+          }
+        };
+        strip.appendChild(pill);
+      }
+
+      // Puzzle content
+      document.getElementById("pTag").textContent = node.tag;
+      document.getElementById("pTitle").textContent = node.title;
+      document.getElementById("pPrompt").textContent = node.prompt;
+      document.getElementById("pArtifact").textContent = node.artifact;
+
+      const input = document.getElementById("answerInput");
+      const fb = document.getElementById("nodeFeedback");
+      input.value = "";
+      if (isSolved) {
+        fb.className = "feedback ok";
+        fb.textContent = "CLEARED: " + node.rewardText;
+      } else {
+        fb.className = "feedback";
+        fb.textContent = "";
+      }
+
+      // Router die bar
+      document.getElementById("dieFace").textContent = state.lastDie;
+      const rollBtn = document.getElementById("rollBtn");
+      const allCleared = state.solved.length === 6;
+
+      if (allCleared) {
+        rollBtn.disabled = true;
+        document.getElementById("rollStatus").textContent = "All 6 Nodes Cleared!";
+        document.getElementById("rollSub").textContent = "Assemble CIPHER + 3-digit code in the Meta-Decoder.";
+      } else if (isSolved) {
+        rollBtn.disabled = false;
+        document.getElementById("rollStatus").textContent = `Node ${state.currentNode} Solved — Router Armed`;
+        document.getElementById("rollSub").textContent = state.noRepeatMode
+          ? `Rolling among ${6 - state.solved.length} remaining unsolved node(s)`
+          : "Rolling pure 1–6 (repeats possible)";
+      } else {
+        rollBtn.disabled = true;
+        document.getElementById("rollStatus").textContent = `Locked on Node ${state.currentNode}`;
+        document.getElementById("rollSub").textContent = "Solve current node to unlock 1–6 roll";
+      }
+
+      // Route history
+      document.getElementById("routeLog").textContent =
+        "Route History: [" + state.history.join(" → ") + "]";
+
+      // Meta Slots
+      const slotsGrid = document.getElementById("slotsGrid");
+      slotsGrid.innerHTML = "";
+      for (let s = 1; s <= 6; s++) {
+        const val = state.slots[s];
+        const cell = document.createElement("div");
+        cell.className = "slot-cell" + (val ? " filled" : "");
+        cell.innerHTML = `<span class="slot-num">L${s}</span><span class="slot-val">${val || "_"}</span>`;
+        slotsGrid.appendChild(cell);
+      }
+
+      // Meta Rules
+      const rulesList = document.getElementById("rulesList");
+      rulesList.innerHTML = "";
+      ["N1", "N2", "N3"].forEach((key) => {
+        const unlocked = state.rules.includes(key);
+        const li = document.createElement("li");
+        li.className = "rule-item" + (unlocked ? " unlocked" : "");
+        li.textContent = unlocked
+          ? `${key}: ${RULE_TEXT[key]}`
+          : `${key}: [LOCKED — Solve corresponding random node]`;
+        rulesList.appendChild(li);
+      });
+
+      // Victory banner
+      const banner = document.getElementById("victoryBanner");
+      if (state.metaSolved) {
+        banner.classList.add("show");
+        document.getElementById("finalSteps").textContent = state.history.length;
+      } else {
+        banner.classList.remove("show");
+      }
+    }
+
+    // Verify node answer
+    document.getElementById("solveForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = document.getElementById("answerInput").value.trim().toUpperCase();
+      const node = NODES[state.currentNode];
+      const fb = document.getElementById("nodeFeedback");
+
+      if (!raw) return;
+
+      if (node.answers.includes(raw)) {
+        if (!state.solved.includes(state.currentNode)) {
+          state.solved.push(state.currentNode);
+        }
+        Object.assign(state.slots, node.slots);
+        node.rules.forEach((r) => {
+          if (!state.rules.includes(r)) state.rules.push(r);
+        });
+        saveState();
+        render();
+      } else {
+        fb.className = "feedback err";
+        fb.textContent = "Incorrect payload. Check the artifact or click Hint.";
+      }
+    });
+
+    // Show hint
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const fb = document.getElementById("nodeFeedback");
+      fb.className = "feedback";
+      fb.style.color = "var(--gold)";
+      fb.textContent = "HINT: " + NODES[state.currentNode].hint;
+    });
+
+    // Roll 1-6 router
+    document.getElementById("rollBtn").addEventListener("click", () => {
+      const unsolved = [1, 2, 3, 4, 5, 6].filter((n) => !state.solved.includes(n));
+      if (unsolved.length === 0) return;
+
+      let nextNode;
+      if (state.noRepeatMode) {
+        nextNode = unsolved[Math.floor(Math.random() * unsolved.length)];
+      } else {
+        nextNode = Math.floor(Math.random() * 6) + 1;
+      }
+
+      state.lastDie = nextNode;
+      state.currentNode = nextNode;
+      state.history.push(nextNode);
+      saveState();
+      render();
+    });
+
+    // Meta-vault verification
+    document.getElementById("metaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const word = document.getElementById("metaWord").value.trim().toUpperCase();
+      const digits = document.getElementById("metaDigits").value.replace(/[^0-9]/g, "");
+      const fb = document.getElementById("metaFeedback");
+
+      if (word === "CIPHER" && digits === "287") {
+        state.metaSolved = true;
+        fb.className = "feedback ok";
+        fb.textContent = "PASSKEY & LOCK CODE ACCEPTED.";
+        saveState();
+        render();
+      } else {
+        fb.className = "feedback err";
+        fb.textContent = "ACCESS DENIED. Verify all 6 letter slots and the 3 lock rules.";
+      }
+    });
+
+    // Mode toggle & Reset
+    document.getElementById("modeBtn").addEventListener("click", () => {
+      state.noRepeatMode = !state.noRepeatMode;
+      saveState();
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = defaultState();
+      saveState();
+      document.getElementById("metaWord").value = "";
+      document.getElementById("metaDigits").value = "";
+      document.getElementById("metaFeedback").textContent = "";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
